@@ -21,6 +21,7 @@
   var headerOpenMode = overlay.getAttribute('data-header-search-open-mode') || 'min_chars';
   var activeFetch = null;
   var cache = {};
+  document.addEventListener('jkl:personal-offer:changed', function () { cache = {}; });
 
   function debounce(fn, wait) {
     var t;

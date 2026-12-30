@@ -56,6 +56,14 @@
       endif
     endunless
   endif
+  capture personal_offer_values
+    render 'jkl-personal-offer-price', product: product, variant: variant
+  endcapture
+  assign personal_offer_values = personal_offer_values | strip | split: '|'
+  assign personal_offer_price = personal_offer_values[0] | plus: 0
+  if personal_offer_price > 0
+    assign offer_sticker_percent = 0
+  endif
   assign offer_sticker_percent = offer_sticker_percent | strip | plus: 0
 -%}
 {%- if offer_sticker_percent > 0 -%}

@@ -173,12 +173,111 @@
     {%- assign second_review_score = normalized_review_score -%}
   {%- endif -%}
 {%- endfor -%}
+{%- liquid
+  assign show_offer_preview = false
+  assign show_personal_price = false
+  assign offer_regular_price = 0
+  assign offer_member_price = 0
+  assign offer_is_active = false
+  if customer
+    if customer.tags contains 'bronze'
+      if product.metafields.custom.enable_member_offer.value == true
+        assign show_personal_price = true
+        if show_member_offer_preview
+          assign show_offer_preview = true
+        endif
+      endif
+    endif
+  endif
+
+  if show_personal_price
+    assign offer_product_gid = product.id | prepend: 'gid://shopify/Product/'
+    assign offer_variant_gid = variant.id | prepend: 'gid://shopify/ProductVariant/'
+    assign offer_now = 'now' | date: '%s' | plus: 0
+    for saved_offer in customer.metafields.custom.products.value
+      assign saved_offer_expiry = saved_offer.expires_at | date: '%s' | plus: 0
+      if saved_offer.type == 'personal_offer' and saved_offer.valid_through != blank and saved_offer.product_id == offer_product_gid and saved_offer.variant_id == offer_variant_gid and saved_offer.country == localization.country.iso_code and saved_offer_expiry > offer_now
+        assign offer_is_active = true
+        break
+      endif
+    endfor
+    assign offer_prices = variant.metafields.custom.prices.value[localization.country.iso_code]
+    for tier in offer_prices.none_member
+      if tier.qty == 1
+        assign offer_regular_price = tier.price | plus: 0
+      endif
+    endfor
+    for tier in offer_prices.member.bronze
+      if tier.qty == 1
+        assign offer_member_price = tier.price | plus: 0
+      endif
+    endfor
+    if offer_member_price <= 0
+      assign offer_is_active = false
+    endif
+    assign offer_currency = offer_prices.currency | default: cart.currency.iso_code
+    case offer_currency
+      when 'SEK', 'DKK', 'NOK'
+        assign offer_currency = 'kr'
+    endcase
+  endif
+-%}
 <article
-  class="product-card"
+  class="product-card{% if show_offer_preview %} product-card--offer-preview{% endif %}{% if offer_is_active %} product-card--offer-active{% endif %}"
   data-wishlist-card
   data-product-id="{{ product.id }}"
   data-variant-id="{{ variant.id }}"
+  {% if show_member_offer_preview %}
+    data-offer-country="{{ localization.country.iso_code | escape }}"
+    data-offer-debug-product="{{ product.title | escape }}"
+    data-offer-debug-enabled="{% if product.metafields.custom.enable_member_offer.value == true %}true{% elsif product.metafields.custom.enable_member_offer.value == false %}false{% else %}missing{% endif %}"
+    data-offer-debug-type="{{ product.metafields.custom.enable_member_offer.type | default: 'missing' | escape }}"
+    data-offer-debug-rendered="{{ show_offer_preview }}"
+  {% endif %}
 >
+  {% if show_offer_preview %}
+    <button type="button" class="jkl-offer-preview__open" data-offer-preview-open>
+      {{ 'jkl.member_offer_preview.open' | t }}
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+    </button>
+    {% if offer_member_price > 0 %}
+      <span class="visually-hidden" data-offer-preview-status data-error-message="{{ 'jkl.member_offer_preview.error' | t | escape }}" data-activated-message="{{ 'jkl.member_offer_preview.preview_activated' | t | escape }}" aria-live="polite"></span>
+    {% endif %}
+    <div class="jkl-offer-preview__back" data-offer-preview-back inert>
+      <div class="jkl-offer-preview__content">
+        <p class="jkl-offer-preview__winery">{{ winery | default: product.vendor | escape }}</p>
+        {%- capture offer_title -%}{%- render 'jkl-wine-title', title: product.title, vintage: variant.option1, suffix: bottle_size_label -%}{%- endcapture -%}
+        <p class="jkl-offer-preview__title">{{ offer_title | escape }}</p>
+        {% if offer_regular_price > 0 %}
+          <p class="jkl-offer-preview__regular">{{ 'jkl.member_offer_preview.regular_price' | t }} {% render 'format-amount', amount: offer_regular_price %} {{ offer_currency | downcase | escape }}</p>
+        {% endif %}
+        {% if offer_member_price > 0 %}
+          <p class="jkl-offer-preview__price">{% render 'format-amount', amount: offer_member_price %} {{ offer_currency | downcase | escape }}</p>
+          <p class="jkl-offer-preview__label">{{ 'jkl.member_offer_preview.member_price' | t }}</p>
+          {% if offer_regular_price > offer_member_price %}
+            {%- assign offer_savings = offer_regular_price | minus: offer_member_price -%}
+            {%- capture formatted_savings -%}{%- render 'format-amount', amount: offer_savings -%} {{ offer_currency | downcase | escape }}{%- endcapture -%}
+            <p class="jkl-offer-preview__savings">{{ 'jkl.member_offer_preview.savings_html' | t: amount: formatted_savings }}</p>
+          {% endif %}
+        {% else %}
+          <p class="jkl-offer-preview__notice">{{ 'jkl.member_offer_preview.price_unavailable' | t }}</p>
+        {% endif %}
+        {% if offer_member_price > 0 %}
+          <button type="button" class="jkl-offer-preview__slider" data-offer-preview-slider data-loading-message="{{ 'jkl.member_offer_preview.loading' | t | escape }}" aria-busy="false">
+            <span class="jkl-offer-preview__handle" aria-hidden="true">
+              <svg class="jkl-offer-preview__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+              <span class="jkl-offer-preview__spinner"></span>
+            </span>
+            <span class="jkl-offer-preview__slider-label">{{ 'jkl.member_offer_preview.slide' | t }}</span>
+            <span class="jkl-offer-preview__slider-loading">{{ 'jkl.member_offer_preview.loading' | t }}</span>
+          </button>
+          <span class="visually-hidden" data-offer-preview-progress role="status" aria-live="polite"></span>
+          <p class="jkl-offer-preview__notice" data-offer-preview-error role="status" hidden></p>
+        {% endif %}
+        <button type="button" class="jkl-offer-preview__close" data-offer-preview-close>{{ 'jkl.member_offer_preview.close' | t }}</button>
+      </div>
+    </div>
+  {% endif %}
   {%- capture card_price_flags %}{% render 'jkl-pdp-price-config', variant: variant %}{% endcapture -%}
   {%- assign card_price_flags = card_price_flags | strip | split: '|' -%}
   {%- if card_price_flags[1] == '1' -%}
@@ -236,7 +335,7 @@
   </a>
   {%- if collection_card -%}
     {%- comment -%} Tilbud vinder over den almindelige sticker; der er kun plads til én. {%- endcomment -%}
-    {%- capture offer_sticker -%}{% render 'jkl-product-sticker-offer', variant: variant %}{%- endcapture -%}
+    {%- capture offer_sticker -%}{% render 'jkl-product-sticker-offer', variant: variant, product: product %}{%- endcapture -%}
   {%- endif -%}
   {%- if collection_card and offer_sticker != blank -%}
     {{ offer_sticker }}
@@ -317,7 +416,17 @@
     <div class="price-section">
       {%- comment -%} Same price block as the PDP, always the full (non-simple)
         version. scope: 'plp' renders clean plp-* classes (no pdp traces). {%- endcomment -%}
-      {% render 'pdp-price', product: product, variant: variant, scope: 'plp', force_full: true %}
+      {% if show_personal_price and offer_member_price > 0 %}
+        <div class="jkl-offer-preview__result" data-offer-preview-result tabindex="-1"{% unless offer_is_active %} hidden{% endunless %}>
+          {%- assign personal_offer_savings = offer_regular_price | minus: offer_member_price -%}
+          {% render 'jkl-plp-offer-price', mode: 'single', before: offer_regular_price, now: offer_member_price, save: personal_offer_savings, currency: offer_currency %}
+        </div>
+        <div data-offer-original-price{% if offer_is_active %} hidden{% endif %}>
+          {% render 'pdp-price', product: product, variant: variant, scope: 'plp', force_full: true %}
+        </div>
+      {% else %}
+        {% render 'pdp-price', product: product, variant: variant, scope: 'plp', force_full: true %}
+      {% endif %}
       {%- comment -%} Uden prisdata for det aktive land udelades hele købsblokken. Det
         samme gælder, når markedet ikke er åbent for salg (Markets › Åben for salg).
         Listen kan give market_open med, så opslaget sker én gang pr. sektion og

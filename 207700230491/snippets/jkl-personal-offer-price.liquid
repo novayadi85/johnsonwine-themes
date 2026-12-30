@@ -1,0 +1,50 @@
+{% doc %}
+  Resolves a saved personal offer for the current customer, variant, and market.
+  Returns the member and regular single-item prices separated by a pipe, or nothing.
+  @param {product} product - Product owning the selected variant.
+  @param {variant} variant - Variant to check against the saved offer.
+  @example
+  {% capture personal_offer %}{% render 'jkl-personal-offer-price', product: product, variant: variant %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign personal_offer_active = false
+  if customer and product and variant
+    if customer.tags contains 'bronze'
+      if product.metafields.custom.enable_member_offer.value == true
+        assign personal_product_gid = product.id | prepend: 'gid://shopify/Product/'
+        assign personal_variant_gid = variant.id | prepend: 'gid://shopify/ProductVariant/'
+        assign personal_now = 'now' | date: '%s' | plus: 0
+        for personal_offer in customer.metafields.custom.products.value
+          assign personal_expiry = personal_offer.expires_at | date: '%s' | plus: 0
+          if personal_offer.type == 'personal_offer' and personal_offer.valid_through != blank and personal_offer.product_id == personal_product_gid and personal_offer.variant_id == personal_variant_gid and personal_offer.country == localization.country.iso_code and personal_expiry > personal_now
+            assign personal_offer_active = true
+            break
+          endif
+        endfor
+      endif
+    endif
+  endif
+
+  if personal_offer_active
+    assign personal_prices = variant.metafields.custom.prices.value[localization.country.iso_code]
+    assign personal_member_price = 0
+    assign personal_regular_price = 0
+    for tier in personal_prices.member.bronze
+      if tier.qty == 1
+        assign personal_member_price = tier.price | plus: 0
+        break
+      endif
+    endfor
+    for tier in personal_prices.none_member
+      if tier.qty == 1
+        assign personal_regular_price = tier.price | plus: 0
+        break
+      endif
+    endfor
+    if personal_member_price > 0 and personal_regular_price > 0
+      echo personal_member_price
+      echo '|'
+      echo personal_regular_price
+    endif
+  endif
+-%}

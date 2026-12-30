@@ -368,7 +368,7 @@
       Samme tilbuds-sticker og procent som paa PLP-kortet. Sektionen hentes igen
       ved skift af aargang/stoerrelse, saa stickeren foelger den valgte variant.
     {%- endcomment -%}
-    {% render 'jkl-product-sticker-offer', variant: variant %}
+    {% render 'jkl-product-sticker-offer', variant: variant, product: product %}
     {%- if product.featured_image -%}
       {%- liquid
         # is_bundle / pdp_image_height are resolved at the top of this section,
@@ -422,7 +422,7 @@
           nedenfor udskifter hele sektionen, saa et JS-flyttet badge ville
           hoppe tilbage i prisblokken ved aargangsskift.
         {%- endcomment -%}
-        {% render 'jkl-pdp-save-badge', variant: variant %}
+        {% render 'jkl-pdp-save-badge', variant: variant, product: product %}
       </p>
       <h1 class="pdp-product-name">
         {% render 'jkl-wine-title', title: product.title, vintage: variant.option1, suffix: bottle_size_label %}

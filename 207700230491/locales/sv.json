@@ -372,6 +372,7 @@
     }
   },
   "jkl": {
+    "member_offer_preview": {"error": "Det gick inte att spara ditt val. Kontrollera din biljett och försök igen.", "preview_label": "Förhandsvisning av ditt pris", "preview_activated": "Ditt medlemspris har aktiverats.", "price_unavailable": "Medlemspris är inte tillgängligt för denna produkt.", "open": "Sätt på kampanj", "regular_price": "Ordinarie pris", "member_price": "Ditt medlemspris per flaska", "savings_html": "Du sparar {{ amount }} per flaska.", "slide": "Dra för att aktivera priset", "loading": "Aktiverar priset…", "coming_soon": "Aktivering av erbjudandet kommer snart.", "close": "Vänd tillbaka"},
     "cart_shipping_from_html": "{{ amount }}",
     "market_closed": "Vi har ännu inte öppnat för beställningar här. Välkommen tillbaka snart.",
     "free_returns_line": "Fri retur inom 14 dagar",

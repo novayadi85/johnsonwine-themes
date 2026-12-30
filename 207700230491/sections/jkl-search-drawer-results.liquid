@@ -85,9 +85,22 @@
             assign active_member_tier = member_single_tier
           endif
 
+          capture personal_offer_values
+            render 'jkl-personal-offer-price', product: product, variant: variant
+          endcapture
+          assign personal_offer_values = personal_offer_values | strip | split: '|'
+          assign personal_offer_price = personal_offer_values[0] | plus: 0
+          assign personal_offer_regular = personal_offer_values[1] | plus: 0
           assign has_discount = false
 
-          if show_member_price and active_member_tier
+          if personal_offer_price > 0
+            assign display_price = personal_offer_price
+            assign save_amount = personal_offer_regular | minus: personal_offer_price
+            assign qty_bulk_size = 1
+            if save_amount > 0
+              assign has_discount = true
+            endif
+          elsif show_member_price and active_member_tier
             assign display_price = active_member_tier.price
             if member_sale_field != blank
               assign display_price = active_member_tier[member_sale_field]
@@ -133,7 +146,7 @@
 
             <div class="jkl-search-drawer__product-info">
               {%- comment -%} Tilbudsmaerket staar over producentnavnet. {%- endcomment -%}
-              {%- if on_sale_for_all -%}
+              {%- if on_sale_for_all and personal_offer_price == 0 -%}
                 <span class="badge on-sale jkl-search-drawer__product-badge">{{ 'content.product_badge_sale' | t }}</span>
               {%- endif -%}
               {%- if winery != blank -%}

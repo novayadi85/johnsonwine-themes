@@ -1,3 +1,8 @@
+{% comment %}
+  Section contract. Renders the customer's saved product variants and optional member price preview.
+  @example
+  <!-- Assign the wishlist collection template to the favorites collection. -->
+{% endcomment %}
 {%- comment -%} Markedsstatus slås op én gang her og gives videre til kortene (se jkl-market). {%- endcomment -%}
 {%- capture list_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
 {%- assign list_market = list_market | strip | split: '|' -%}
@@ -17,7 +22,12 @@
   </div>
 </div>
 
-<div class="plp-container wishlist-template">
+<div
+  class="plp-container wishlist-template"
+  data-offer-debug-section
+  data-offer-debug-logged-in="{% if customer %}true{% else %}false{% endif %}"
+  data-offer-debug-member="{% if customer and customer.tags contains 'bronze' %}true{% else %}false{% endif %}"
+>
   {%- assign wishlist_source_collection = collections.all -%}
 
   {%- if wishlist_source_collection.products.size > 0 -%}
@@ -49,7 +59,7 @@
       >
         {%- for product in wishlist_source_collection.products -%}
           {%- for variant in product.variants -%}
-            {% render 'jkl-product-card', product: product, variant: variant, collection_card: true, section_id: section.id, card_index: forloop.index, market_open: list_market_open %}
+            {% render 'jkl-product-card', product: product, variant: variant, collection_card: true, section_id: section.id, card_index: forloop.index, market_open: list_market_open, show_member_offer_preview: true %}
           {%- endfor -%}
         {%- endfor -%}
       </div>
@@ -106,12 +116,113 @@
 </script>
 
 <script src="{{ 'jkl-card-quantity.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'jkl-member-offer-preview.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  .wishlist-template .product-card--offer-preview {
+    overflow: clip;
+  }
+
+  .wishlist-template .product-card--offer-preview.is-offer-flipping { animation: jkl-offer-flip 0.65s cubic-bezier(0.22, 0.7, 0.25, 1); }
+  @keyframes jkl-offer-flip { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0); } }
+  .wishlist-template .product-card--offer-preview.is-offer-turned > :not(.jkl-offer-preview__back) { visibility: hidden; }
+
+  .wishlist-template .jkl-offer-preview__open {
+    position: absolute;
+    z-index: 7;
+    inset-block-start: 42%;
+    inset-inline: 16%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--color-teracotta);
+    color: var(--color-cream);
+    font: 400 clamp(12px, 3.95cqw, 18px) / 1.2 Arial, sans-serif;
+    cursor: pointer;
+  }
+
+  .wishlist-template .jkl-offer-preview__open:hover { background: var(--color-burnt-orange); }
+  .wishlist-template .jkl-offer-preview__open svg { width: 1.1em; flex: none; }
+
+  .wishlist-template .jkl-offer-preview__back {
+    position: absolute;
+    z-index: 8;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    overflow: auto;
+    background: var(--color-green-coal);
+    color: var(--color-cream);
+    outline: 1px solid var(--color-green-gold);
+    outline-offset: -9px;
+    text-align: center;
+    visibility: hidden;
+  }
+
+  .wishlist-template .is-offer-turned > .jkl-offer-preview__back { visibility: visible; }
+  .wishlist-template .jkl-offer-preview__content { width: 100%; min-width: 0; padding: 16px; }
+  .wishlist-template .jkl-offer-preview__content p { margin: 0; overflow-wrap: anywhere; }
+  .wishlist-template .jkl-offer-preview__winery { color: var(--color-green-gold); font: 400 clamp(9px, 2.35cqw, 12px) / 1.3 Arial, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+  .wishlist-template .jkl-offer-preview__title { margin-block: 8px 24px !important; font: 400 clamp(16px, 5.6cqw, 26px) / 1.15 var(--font-serif); }
+  .wishlist-template .jkl-offer-preview__regular, .wishlist-template .jkl-offer-preview__label { font: 400 clamp(11px, 3cqw, 14px) / 1.4 Arial, sans-serif; }
+  .wishlist-template .jkl-offer-preview__price { margin-block: 8px !important; color: var(--color-green-gold); font: 700 clamp(28px, 10cqw, 48px) / 1 var(--font-serif); }
+  .wishlist-template .jkl-offer-preview__savings { margin-block-start: 15px !important; font: 400 clamp(11px, 2.85cqw, 14px) / 1.55 Arial, sans-serif; }
+
+  .wishlist-template .jkl-offer-preview__slider {
+    position: relative;
+    width: 79%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 22px auto 8px;
+    padding-block: 8px;
+    padding-inline: 48px 8px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--color-green-gold);
+    color: var(--color-green-coal);
+    font: 400 clamp(12px, 3.7cqw, 18px) / 1.2 var(--font-serif);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .wishlist-template .jkl-offer-preview__slider:active { cursor: grabbing; }
+  .wishlist-template .jkl-offer-preview__handle { transform: translateX(var(--jkl-offer-drag, 0px)); }
+  .wishlist-template .product-card--offer-active > .jkl-offer-preview__open { display: none; }
+  .wishlist-template .jkl-offer-preview__handle { position: absolute; inset-block: 4px; inset-inline-start: 4px; display: grid; width: 36px; place-items: center; background: var(--color-green-coal); color: var(--color-cream); }
+  .wishlist-template .jkl-offer-preview__arrow { display: block; width: 20px; height: 20px; }
+  .wishlist-template .jkl-offer-preview__spinner { display: none; width: 18px; height: 18px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: jkl-offer-loading 0.8s linear infinite; }
+  .wishlist-template .jkl-offer-preview__slider-loading { display: none; }
+  .wishlist-template .jkl-offer-preview__slider[aria-busy='true'] { cursor: wait; }
+  .wishlist-template .jkl-offer-preview__slider[aria-busy='true'] .jkl-offer-preview__arrow,
+  .wishlist-template .jkl-offer-preview__slider[aria-busy='true'] .jkl-offer-preview__slider-label { display: none; }
+  .wishlist-template .jkl-offer-preview__slider[aria-busy='true'] .jkl-offer-preview__spinner { display: block; }
+  .wishlist-template .jkl-offer-preview__slider[aria-busy='true'] .jkl-offer-preview__slider-loading { display: inline; }
+  .wishlist-template .jkl-offer-preview__slider:dir(rtl) .jkl-offer-preview__arrow { transform: scaleX(-1); }
+  @keyframes jkl-offer-loading { to { transform: rotate(360deg); } }
+  .wishlist-template .jkl-offer-preview__notice { font: 400 11px / 1.35 Arial, sans-serif; }
+  .wishlist-template .jkl-offer-preview__close { min-height: 44px; padding: 8px; border: 0; background: transparent; color: inherit; font: 400 12px / 1.3 Arial, sans-serif; text-decoration: underline; cursor: pointer; }
+  .wishlist-template .jkl-offer-preview__open:focus-visible, .wishlist-template .jkl-offer-preview__slider:focus-visible, .wishlist-template .jkl-offer-preview__close:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wishlist-template .product-card--offer-preview.is-offer-flipping { animation: none; }
+    .wishlist-template .jkl-offer-preview__spinner { animation: none; }
+  }
+{% endstylesheet %}
 {% schema %}
 {
   "name": "JKL Wishlist",
   "tag": "section",
   "class": "jkl-wishlist-section",
-  "settings": [],
   "presets": []
 }
 {% endschema %}

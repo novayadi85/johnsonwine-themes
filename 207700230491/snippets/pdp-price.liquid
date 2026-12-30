@@ -367,6 +367,17 @@
     endif
   endif
 -%}
+{%- capture personal_offer_values -%}{%- render 'jkl-personal-offer-price', product: product, variant: variant -%}{%- endcapture -%}
+{%- assign personal_offer_values = personal_offer_values | strip | split: '|' -%}
+{%- assign personal_offer_price = personal_offer_values[0] | plus: 0 -%}
+{%- assign personal_offer_regular = personal_offer_values[1] | plus: 0 -%}
+{%- assign personal_offer_savings = personal_offer_regular | minus: personal_offer_price -%}
+{%- assign personal_offer_before = nil -%}
+{%- assign personal_offer_percent = 0 -%}
+{%- if personal_offer_savings > 0 and personal_offer_regular > 0 -%}
+  {%- assign personal_offer_before = personal_offer_regular -%}
+  {%- assign personal_offer_percent = personal_offer_savings | times: 100.0 | divided_by: personal_offer_regular | round -%}
+{%- endif -%}
 {%- if output == 'data' -%}
   {%- comment -%}
     output: 'data' — ingen HTML, kun prisen som den vises på PDP'en, som JSON.
@@ -421,6 +432,18 @@
   -%}
   {"price":{{ data_price | json }},"before":{{ data_before | json }},"type":{{ data_type | json }},"minQty":{{ data_qty | json }},"currency":{{ data_currency | json }}}
 {%- elsif price_available == blank -%}
+{%- elsif personal_offer_price > 0 -%}
+  {%- if scope == 'plp' -%}
+    {%- render 'jkl-plp-offer-price', mode: 'single', before: personal_offer_regular, now: personal_offer_price, save: personal_offer_savings, currency: currency -%}
+  {%- elsif scope == 'search' -%}
+    {%- if personal_offer_before -%}
+      {%- render 'pdp-price-single-offer', scope: scope, single_price: personal_offer_price, single_price_before: personal_offer_before, single_price_save_amount: personal_offer_savings, single_price_save_percent: personal_offer_percent, currency: currency, unit_key: unit_key -%}
+    {%- else -%}
+      {%- render 'pdp-price-single-no-offer', scope: scope, single_price: personal_offer_price, currency: currency, unit_key: unit_key -%}
+    {%- endif -%}
+  {%- else -%}
+    {%- render 'pdp-price-single-choice', single_price: personal_offer_price, single_price_before: personal_offer_before, save_percent: personal_offer_percent, is_member_price: true, currency: currency, unit_key: unit_key -%}
+  {%- endif -%}
 {%- elsif use_single_choice -%}
   {%- render 'pdp-price-single-choice',
     single_price: choice_price,
@@ -520,3 +543,10 @@
 {%- endcase -%}
 {%- endif -%}
 
+
+{% stylesheet %}
+  .jkl-offer-preview__result { min-width: 0; }
+  .jkl-offer-preview__result[hidden],
+  [data-offer-original-price][hidden],
+  .product-card--offer-active .winery-badge .plp-save-badge { display: none; }
+{% endstylesheet %}

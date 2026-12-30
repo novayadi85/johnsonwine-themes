@@ -11,7 +11,9 @@
   "sections": {
     "wishlist": {
       "type": "jkl-wishlist",
-      "settings": {}
+      "settings": {
+        "show_member_offer_preview": true
+      }
     }
   },
   "order": [

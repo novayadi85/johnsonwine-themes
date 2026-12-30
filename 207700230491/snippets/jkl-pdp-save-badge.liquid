@@ -108,6 +108,20 @@
     endcapture
     assign badge_key = 'jkl.on_sale_save_percent'
   endif
+  capture personal_offer_values
+    render 'jkl-personal-offer-price', product: product, variant: variant
+  endcapture
+  assign personal_offer_values = personal_offer_values | strip | split: '|'
+  assign personal_offer_price = personal_offer_values[0] | plus: 0
+  assign personal_offer_regular = personal_offer_values[1] | plus: 0
+  if personal_offer_price > 0
+    assign badge_key = nil
+    assign badge_percent = 0
+    if personal_offer_regular > personal_offer_price
+      assign badge_percent = personal_offer_regular | minus: personal_offer_price | times: 100.0 | divided_by: personal_offer_regular | round
+      assign badge_key = 'jkl.save_percent'
+    endif
+  endif
   assign badge_percent = badge_percent | strip | plus: 0
 -%}
 {%- if badge_key and badge_percent > 0 -%}

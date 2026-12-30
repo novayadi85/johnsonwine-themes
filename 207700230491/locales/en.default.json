@@ -391,6 +391,7 @@
     }
   },
   "jkl": {
+    "member_offer_preview": {"error": "Could not save your selection. Check your ticket and try again.", "preview_label": "Personal price preview", "preview_activated": "Your member price has been activated.", "price_unavailable": "Member price is not available for this product.", "open": "Put on sale", "regular_price": "Regular price", "member_price": "Your member price per bottle", "savings_html": "You save {{ amount }} per bottle.", "slide": "Slide to activate price", "loading": "Activating price…", "coming_soon": "Offer activation is coming soon.", "close": "Turn back"},
     "member_teaser": {
       "button": "Get our newsletter",
       "title": "News and offers first",
