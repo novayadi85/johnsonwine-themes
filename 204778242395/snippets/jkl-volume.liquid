@@ -1,0 +1,56 @@
+{%- comment -%}
+  jkl-volume.liquid
+
+  Normaliserer flaskestoerrelsen fra metafeltet custom.volume, som ikke er gemt
+  ensartet (75 / 75 cl / 75 CL / 37,5 / 37.50). Temaet satte foer selv ' CL' paa
+  uanset hvad der stod i feltet, saa en vaerdi med enhed blev til "75 cl CL".
+
+  - Alt andet end cifre og decimaltegn kasseres (mellemrum, hard space, cl, CL)
+  - Punktum konverteres til komma: 37.5 -> 37,5
+  - Efterfoelgende nuller fjernes: 37,50 -> 37,5 og 75,0 -> 75
+  - 'cl' saettes altid paa til sidst med fast mellemrum: 75 cl
+
+  Brug:
+    {%- raw -%}{% render 'jkl-volume', value: product.metafields.custom.volume %}{%- endraw -%}
+{%- endcomment -%}
+
+{%- liquid
+  # Whitelist frem for at fjerne kendt skidt: saa slipper hverken hard space
+  # (U+00A0 fra copy-paste i admin), tabs eller 'liter' igennem til visningen.
+  assign vol_raw = value | append: '' | replace: '.', ','
+  assign vol_digits = '0123456789'
+  assign vol = ''
+  assign vol_chars = vol_raw | split: ''
+
+  for vol_char in vol_chars
+    if vol_char == ','
+      assign vol = vol | append: ','
+    elsif vol_digits contains vol_char
+      assign vol = vol | append: vol_char
+    endif
+  endfor
+
+  if vol contains ','
+    assign vol_parts = vol | split: ','
+    assign vol_whole = vol_parts[0]
+    assign vol_dec = vol_parts[1] | append: ''
+
+    # Liquid har ingen while-loekke; 4 gennemloeb daekker alle realistiske vaerdier.
+    for i in (1..4)
+      assign vol_last = vol_dec | slice: -1
+      if vol_last == '0'
+        assign vol_dec_len = vol_dec | size | minus: 1
+        assign vol_dec = vol_dec | slice: 0, vol_dec_len
+      else
+        break
+      endif
+    endfor
+
+    if vol_dec == blank
+      assign vol = vol_whole
+    else
+      assign vol = vol_whole | append: ',' | append: vol_dec
+    endif
+  endif
+-%}
+{%- if vol != blank -%}{{ vol }}&nbsp;cl{%- endif -%}

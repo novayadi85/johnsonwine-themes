@@ -1,0 +1,77 @@
+{%- comment -%}
+  Afgoer hvilken pris en variant skal vise for den aktuelle kunde og det
+  aktuelle land. Een regel, brugt af alle prissnippets, saa de ikke kan
+  komme ud af trit.
+
+  Kilde 1 — variant-metafeltet custom.price_state (JSON, en blok pr. land):
+    {
+      "SE": {
+        "variant_price_state": "normal" | "offer" | "event" | "member",
+        "price_to_show_members": "...",       (kun naar state er "member")
+        "price_to_show_non_members": "...",   (kun naar state er "member")
+        "show_volume": true | false,
+        "open_for_google_shopping": ...       (bruges ikke af temaet)
+      }
+    }
+  Medlem = indlogget kunde med tagget "bronze". Er state "member", vises
+  price_to_show_members til medlemmer og price_to_show_non_members til
+  alle andre. Ved de andre states ser alle den samme pris.
+
+  Kilde 2 — har varianten ingen blok for landet, bruges de gamle flag
+  (show_volume_price, show_member_price, on_sale_for_all) som foer.
+
+  Priserne selv ligger i custom.prices: tilbud = offer_price,
+  kampagne/event = event_price, medlem = member.bronze.
+
+  Output: "V|M|S|C"
+    V = 1 hvis kasseprisen skal vises, ellers 0
+    M = 1 hvis medlemsprisen skal vises, ellers 0
+    S = det tier-felt nedsat pris laeses fra: offer_price, event_price
+        eller tomt for normalpris
+    C = 1 hvis kunden er medlem (indlogget med tagget "bronze"), ellers 0.
+        Med M=1 og C=0 er medlemsprisen et lokkemiddel, ikke kundens pris.
+
+  Brug:
+    {%- raw -%}{%- capture price_flags %}{% render 'jkl-price-flags', variant: variant %}{% endcapture -%}
+    {%- assign price_flags = price_flags | strip | split: '|' -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign flag_volume = false
+  assign flag_member = false
+  assign flag_sale_field = ''
+  assign flag_customer_member = false
+  if customer and customer.tags contains 'bronze'
+    assign flag_customer_member = true
+  endif
+
+  assign price_state = variant.metafields.custom.price_state.value[localization.country.iso_code]
+
+  if price_state != blank
+    assign flag_volume = price_state.show_volume
+
+    assign show_state = price_state.variant_price_state | default: 'normal'
+    if show_state == 'member'
+      if flag_customer_member
+        assign show_state = price_state.price_to_show_members | default: 'member'
+      else
+        assign show_state = price_state.price_to_show_non_members | default: 'normal'
+      endif
+    endif
+
+    case show_state
+      when 'member'
+        assign flag_member = true
+      when 'offer'
+        assign flag_sale_field = 'offer_price'
+      when 'event'
+        assign flag_sale_field = 'event_price'
+    endcase
+  else
+    assign flag_volume = variant.metafields.custom.show_volume_price.value
+    assign flag_member = variant.metafields.custom.show_member_price.value
+    if variant.metafields.custom.on_sale_for_all.value
+      assign flag_sale_field = 'offer_price'
+    endif
+  endif
+-%}
+{%- if flag_volume == true %}1{% else %}0{% endif %}|{% if flag_member == true %}1{% else %}0{% endif %}|{{ flag_sale_field }}|{% if flag_customer_member %}1{% else %}0{% endif %}

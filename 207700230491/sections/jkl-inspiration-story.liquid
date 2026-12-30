@@ -1,0 +1,111 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- comment -%}
+  "Kort tekst" er til nyhedsbrevssiden: kort overskrift og ét afsnit (fra
+  jkl.text_with_form.newsletter_about) i stedet for hele historien.
+  Baggrunden saettes paa Shopifys sektions-wrapper, saa den gaar i fuld
+  bredde — .inspiration-story selv er hoejst 1440px bred.
+{%- endcomment -%}
+{%- if section.settings.background == 'light_cream' -%}
+  <style>#shopify-section-{{ section.id }} { background-color: #faf3e1; }</style>
+{%- endif -%}
+<section class="inspiration-story{% if section.settings.text == 'short' %} inspiration-story--short{% endif %} bg-background-color text-black-color">
+  <div class="inspiration-story-inner">
+    <div class="inspiration-story-header">
+      {%- unless section.settings.text == 'short' -%}
+        <p class="inspiration-story-label">JKL Fine Wines</p>
+      {%- endunless -%}
+      {%- if section.settings.text == 'short' -%}
+        <h2 class="title">{{ 'jkl.text_with_form.newsletter_about.headline' | t }}</h2>
+      {%- else -%}
+        <h2 class="title">{{ 'jkl.frontpage.story_heading' | t }}</h2>
+      {%- endif -%}
+    </div>
+    <div class="inspiration-story-body">
+      {%- if section.settings.text == 'short' -%}
+      {{ 'jkl.text_with_form.newsletter_about.body_html' | t }}
+      {%- else -%}
+      <p>{{ 'jkl.frontpage.story_1' | t }}</p>
+      <p>{{ 'jkl.frontpage.story_2' | t }}</p>
+      <p>{{ 'jkl.frontpage.story_3' | t }}</p>
+      <p>{{ 'jkl.frontpage.story_4' | t }}</p>
+      <p>{{ 'jkl.frontpage.story_5' | t }}</p>
+      <p>{{ 'jkl.frontpage.story_6' | t }}</p>
+      <p>{{ 'jkl.frontpage.story_7' | t }}</p>
+      {%- endif -%}
+      {%- comment -%}
+        Siden slaas op som objekt, saa Shopify selv saetter locale-prefix paa
+        URL'en. Den haarde sti er fallback hvis handle'en aendres i admin.
+      {%- endcomment -%}
+      {%- assign story_url = pages['bygget-pa-30-ars-erfaring-med-fine-wine'].url | default: '/pages/bygget-pa-30-ars-erfaring-med-fine-wine' -%}
+      {%- comment -%} Den korte udgave har formularen i stedet for knappen. {%- endcomment -%}
+      {%- unless section.settings.text == 'short' -%}
+      <a class="inspiration-story-btn" href="{{ story_url }}">{{ 'jkl.frontpage.story_button' | t }}</a>
+      {%- endunless -%}
+    </div>
+    <div class="inspiration-story-images">
+      {%- unless section.settings.text == 'short' -%}
+      <div class="inspiration-story-img inspiration-story-img--tall">
+        <img loading="lazy" decoding="async" src="{{ 'john.webp' | asset_url }}" alt="">
+      </div>
+      {%- endunless -%}
+      <div class="inspiration-story-img inspiration-story-img--wide">
+        <img loading="lazy" decoding="async" src="{{ 'john-field.webp' | asset_url }}" alt="">
+      </div>
+    </div>
+    {%- comment -%}
+      Den korte udgave (nyhedsbrevssiden) har tilmeldingsformularen under
+      billedet i stedet for knappen. Samme formular og tags som resten af
+      sitet (newsletter,landing).
+    {%- endcomment -%}
+    {%- if section.settings.text == 'short' -%}
+      <div class="inspiration-story-signup">
+        <p class="inspiration-story-signup-title">{{ 'jkl.text_with_form.newsletter_about.signup_heading' | t }}</p>
+        {% render 'jkl-signup-form', form_id: section.id %}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Inspiration Story",
+  "tag": "section",
+  "class": "jkl-inspiration-story-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "select",
+      "id": "text",
+      "label": "Tekst",
+      "default": "full",
+      "options": [
+        { "value": "full", "label": "Hele historien (forsiden)" },
+        { "value": "short", "label": "Kort udgave (nyhedsbrev-siden)" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Baggrund",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "Sidens baggrund" },
+        { "value": "light_cream", "label": "Lys cream" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Inspiration Story"
+    }
+  ]
+}
+{% endschema %}

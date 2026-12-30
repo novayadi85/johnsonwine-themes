@@ -1,0 +1,25 @@
+{%- comment -%}
+  Udskriver sidens sprogkode som BCP 47-tag til inLanguage i JSON-LD.
+
+  request.locale.iso_code giver den rene sprogkode ('sv'). Svensk kvalificeres
+  med region, så tagget bliver sv-SE. Regionen kommer fra denne faste regel og
+  aldrig fra localization.country.iso_code — sidstnævnte ville give sv-FI, blot
+  fordi kunden har valgt Finland som marked. Øvrige sprog beholder deres rene
+  kode, som stadig er et gyldigt BCP 47-tag.
+
+  Skal flere sprog kvalificeres (da-DK, nb-NO …), udvides reglen her — så
+  gælder den alle schema-noder på én gang.
+
+  Brug:
+    {%- raw -%}{%- capture schema_locale %}{% render 'jkl-schema-locale' %}{% endcapture -%}{%- endraw -%}
+    {%- raw -%}{%- assign schema_locale = schema_locale | strip -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign locale_code = request.locale.iso_code
+
+  if locale_code == 'sv'
+    assign locale_code = 'sv-SE'
+  endif
+
+  echo locale_code
+-%}

@@ -1,0 +1,28 @@
+{%- comment -%}
+  Grænsen for fri fragt for kundens land, i øre/cent (minor units) i landets
+  valuta. 0 betyder ingen fri fragt.
+
+  Grænsen sættes i Shopify admin, ikke i temaet: feltet "Gratis fragt fra" i
+  landets post i metaobjektet "Markets" (se jkl-market). Uden post eller uden
+  beløb i posten er der ingen grænse. Beløbet bruges kun, når kurvens valuta
+  er landets valuta.
+
+  Formatering sker ikke her — kør resultatet gennem 'jkl-money'.
+
+  Brug:
+    {%- raw -%}{%- capture fs_cents -%}{% render 'jkl-shipping-threshold' %}{%- endcapture -%}
+    {%- assign fs_cents = fs_cents | strip | plus: 0 -%}{%- endraw -%}
+
+  Bruges af: jkl-free-shipping-bar, jkl-header.
+{%- endcomment -%}
+{%- liquid
+  capture market
+    render 'jkl-market'
+  endcapture
+  assign market = market | strip | split: '|'
+  assign cents = 0
+  if market[0] == '1'
+    assign cents = market[2] | default: 0 | plus: 0
+  endif
+-%}
+{{- cents -}}

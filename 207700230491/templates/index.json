@@ -1,0 +1,403 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero_banner_jkl": {
+      "type": "jkl-hero-banner",
+      "settings": {
+        "only_locales": "",
+        "button_link": ""
+      }
+    },
+    "usp_bar_jkl": {
+      "type": "jkl-usp-bar",
+      "settings": {
+        "only_locales": ""
+      }
+    },
+    "bottle_circles_jkl": {
+      "type": "jkl-bottle-circles",
+      "blocks": {
+        "category_bf": {
+          "type": "category",
+          "disabled": true,
+          "settings": {
+            "collection": "",
+            "name": "collection",
+            "sticker": "sky",
+            "link": "/collections/black-friday",
+            "image": "shopify://shop_images/Cremant_de_Bourgogne_La_Fun_en_Bulles_Brut_-_Domaine_Anne_Gros_Jean-Paul_Tollot.webp",
+            "label": "Black Friday"
+          }
+        },
+        "category_1": {
+          "type": "category",
+          "settings": {
+            "collection": "rodvin",
+            "name": "red",
+            "sticker": "gold",
+            "label": ""
+          }
+        },
+        "category_2": {
+          "type": "category",
+          "settings": {
+            "collection": "hvidvin",
+            "name": "white",
+            "sticker": "gold",
+            "label": ""
+          }
+        },
+        "category_3": {
+          "type": "category",
+          "settings": {
+            "collection": "rosevin",
+            "name": "rose",
+            "sticker": "gold",
+            "label": ""
+          }
+        },
+        "category_4": {
+          "type": "category",
+          "settings": {
+            "collection": "mousserende-vin",
+            "name": "sparkling",
+            "sticker": "gold",
+            "label": "",
+            "product": "cava-corpinnat-cami-dels-xops-75-anima-mundi"
+          }
+        },
+        "category_5": {
+          "type": "category",
+          "settings": {
+            "collection": "champagne",
+            "name": "champagne",
+            "sticker": "gold",
+            "label": ""
+          }
+        },
+        "category_6": {
+          "type": "category",
+          "settings": {
+            "collection": "bourgogne",
+            "name": "bourgogne",
+            "sticker": "gold",
+            "label": ""
+          }
+        },
+        "category_7": {
+          "type": "category",
+          "settings": {
+            "collection": "bordeaux",
+            "name": "bordeaux",
+            "sticker": "gold",
+            "label": "",
+            "product": "chateau-leoville-poyferre-75-chateau-leoville-poyferre"
+          }
+        },
+        "category_8": {
+          "type": "category",
+          "settings": {
+            "collection": "tilbud",
+            "name": "offer",
+            "sticker": "teracotta",
+            "label": "",
+            "product": "an2-75-cl-anima-negra"
+          }
+        }
+      },
+      "block_order": [
+        "category_bf",
+        "category_1",
+        "category_2",
+        "category_3",
+        "category_4",
+        "category_5",
+        "category_6",
+        "category_7",
+        "category_8"
+      ],
+      "settings": {
+        "only_locales": "",
+        "show_labels": true
+      }
+    },
+    "newsletter_signup_jkl": {
+      "type": "jkl-newsletter-signup",
+      "settings": {
+        "only_locales": "",
+        "show_breadcrumbs": false,
+        "heading_tag": "h2",
+        "show_image": false
+      }
+    },
+    "hero_jkl": {
+      "type": "jkl-hero",
+      "settings": {
+        "button_link": "/collections/erbjudanden"
+      }
+    },
+    "wine_hover_intro_nh3hbR": {
+      "type": "wine-hover-intro",
+      "blocks": {
+        "word_zUHJJt": {
+          "type": "word",
+          "settings": {
+            "label": "Rødvin",
+            "collection": "rodvin",
+            "link": "",
+            "word_color": "#b04343"
+          }
+        },
+        "word_FHNiHe": {
+          "type": "word",
+          "settings": {
+            "label": "Hvidvin",
+            "collection": "hvidvin",
+            "link": "",
+            "word_color": "#b04343"
+          }
+        },
+        "word_9z3437": {
+          "type": "word",
+          "settings": {
+            "label": "Rosevin",
+            "collection": "",
+            "link": "/collections/rosevin",
+            "word_color": ""
+          }
+        }
+      },
+      "block_order": [
+        "word_zUHJJt",
+        "word_FHNiHe",
+        "word_9z3437"
+      ],
+      "disabled": true,
+      "name": "Wine hover intro",
+      "settings": {
+        "intro_prefix": "Explore a curated world of wine, including",
+        "intro_suffix": "and more.",
+        "last_separator": ",",
+        "bg_color": "#f8f0dc",
+        "text_color": "#2b2118"
+      }
+    },
+    "signup_jkl": {
+      "type": "jkl-signup-with-text",
+      "disabled": true,
+      "settings": {
+        "background_class": "color-green-coal",
+        "text_class": "",
+        "show_form": false,
+        "headline_sv": "Trygg e-handel med leverans direkt till dörren",
+        "headline_da": "Snart åbner Danmarks nye hjem for fine wine.",
+        "headline_de": "..Snart öppnar ett nytt hem för fine wine i Sverige",
+        "headline_fi": "",
+        "headline_pl": "",
+        "headline_et": "",
+        "headline_lv": "Drīzumā arī Latvijā durvis vērs jauna fine wine vieta",
+        "headline_lt": "Netrukus ir Lietuvoje duris atvers nauji fine wine namai",
+        "body_text_sv": "<p>När du handlar hos JKL Fine Wines kan du känna dig helt trygg. Vi efterlever samtliga regler för distansförsäljning av vin till Sverige, vilket innebär att vi deklarerar och betalar svensk alkoholskatt samt moms i enlighet med svensk lagstiftning.<br/><br/>Du behöver aldrig oroa dig för krångliga regler eller dolda avgifter – det enda du behöver göra är att välja ut dina favoriter. Vi ser till att dina viner levereras säkert, omsorgsfullt och smidigt – hela vägen hem till din dörr.</p>",
+        "body_text_da": "<p>Hos os finder du omhyggeligt udvalgte vine fra nogle af Europas mest anerkendte producenter. <br/>Skriv dig op – så fortæller vi når de første vine er tilgængelige.</p>",
+        "body_text_de": "",
+        "body_text_fi": "",
+        "body_text_pl": "",
+        "body_text_et": "",
+        "body_text_lv": "<p>Pie mums atradīsi rūpīgi atlasītus vīnus no dažiem no Eiropas visaugstāk novērtētajiem ražotājiem. Reģistrējies, un mēs Tev paziņosim, tiklīdz pirmie vīni būs pieejami.</p>",
+        "body_text_lt": "<p>Pas mus atrasi kruopščiai atrinktus vynus iš kai kurių labiausiai vertinamų Europos gamintojų. Užsiregistruok, ir pranešime Tau, kai pirmieji vynai taps prieinami.</p>"
+      }
+    },
+    "jkl_text_with_form_WzYymV": {
+      "type": "jkl-text-with-form",
+      "name": "JKL text with form",
+      "settings": {
+        "text_set": "home_secure",
+        "background_class": "bg-white",
+        "text_class": "color-green-coal",
+        "heading_tag": "h2",
+        "show_form": false,
+        "button_link": "",
+        "button_background": "text-with-form-btn--burgundy",
+        "only_locales": "sv, lv"
+      }
+    },
+    "club_banner_jkl": {
+      "type": "jkl-club-banner",
+      "settings": {
+        "club_link": ""
+      }
+    },
+    "product_carousel_jkl": {
+      "type": "jkl-product-carousel",
+      "settings": {
+        "collection": "lead-annonce",
+        "only_on_sale": false,
+        "sku_order": "21441, 21429, 21451, 21491, 21689, 21578, 21543, 21540, 21544, 21482, 21501, 21994, 21390, 21392, 21389, 21401, 21675, 21690, 21596, 21592, 21647",
+        "show_label": false
+      }
+    },
+    "people_behind_jkl": {
+      "type": "jkl-people-behind",
+      "settings": {
+        "only_locales": "sv, nl"
+      }
+    },
+    "inspiration_story_jkl": {
+      "type": "jkl-inspiration-story",
+      "settings": {}
+    },
+    "jkl_signup_with_text_2_hdGdnc": {
+      "type": "jkl-signup-with-text-2",
+      "disabled": true,
+      "name": "JKL Signup with text 2",
+      "settings": {
+        "background_class": "bg-cream-color",
+        "text_class": "color-green-coal",
+        "show_form": true,
+        "headline_sv": "Uppskattar du Bourgogne?",
+        "headline_da": "Kan du lide Bourgogne?",
+        "headline_de": "",
+        "headline_fi": "",
+        "headline_pl": "",
+        "headline_et": "",
+        "headline_lv": "Vai Tev īpaši patīk Burgundija?",
+        "headline_lt": "Ar vertini Burgundiją?",
+        "subtitle_sv": "Vi får löpande in små partier från producenter vi själva håller mycket högt.",
+        "subtitle_da": "Vi modtager løbende små partier Bourgogne fra producenter vi selv holder meget af.",
+        "subtitle_de": "",
+        "subtitle_fi": "",
+        "subtitle_pl": "",
+        "subtitle_et": "",
+        "subtitle_lv": "Mēs regulāri saņemam nelielas partijas no ražotājiem, kurus paši vērtējam īpaši augstu.",
+        "subtitle_lt": "Nuolat gauname nedideles partijas iš gamintojų, kuriuos patys vertiname itin aukštai.",
+        "intro_sv": "Det kan till exempel vara ett fåtal lådor från:",
+        "intro_da": "Det kan for eksempel være nogle kasser fra:",
+        "intro_de": "",
+        "intro_fi": "",
+        "intro_pl": "",
+        "intro_et": "",
+        "intro_lv": "Piemēram, tās var būt tikai dažas kastes no:",
+        "intro_lt": "Pavyzdžiui, tai gali būti vos kelios dėžės iš:",
+        "bullets_sv": "Hubert Lamy, Méo-Camuzet, Domaine des Lambrays",
+        "bullets_da": "Hubert Lamy, Méo-Camuzet, Domaine des Lambrays",
+        "bullets_de": "",
+        "bullets_fi": "",
+        "bullets_pl": "",
+        "bullets_et": "",
+        "bullets_lv": "Hubert Lamy, Méo-Camuzet, Domaine des Lambrays",
+        "bullets_lt": "Hubert Lamy, Méo-Camuzet, Domaine des Lambrays",
+        "cta_text_sv": "Registrera dig så meddelar vi dig när nästa sändning landar.",
+        "cta_text_da": "Skriv dig op så fortæller vi når næste parti ankommer.",
+        "cta_text_de": "",
+        "cta_text_fi": "",
+        "cta_text_pl": "",
+        "cta_text_et": "",
+        "cta_text_lv": "Reģistrējies, un mēs Tev paziņosim, kad būs pieejama nākamā piegāde.",
+        "cta_text_lt": "Užsiregistruok, ir pranešime Tau, kai bus prieinama kita siunta."
+      }
+    },
+    "tasting_boxes_jkl": {
+      "type": "jkl-tasting-boxes",
+      "disabled": true,
+      "settings": {}
+    },
+    "story_carousel_jkl": {
+      "type": "jkl-story-carousel",
+      "disabled": true,
+      "settings": {
+        "label_sv": "Möt producenterna",
+        "title_sv": "Där hantverk och människor formar vinet",
+        "button_label_sv": "Möt producenten",
+        "label_de": "",
+        "title_de": "",
+        "button_label_de": "",
+        "label_pl": "",
+        "title_pl": "",
+        "button_label_pl": "",
+        "label_en": "Meet the producers",
+        "title_en": "Where craftsmanship and people shape wine",
+        "button_label_en": "Meet the producer"
+      }
+    },
+    "image_banner_jkl": {
+      "type": "jkl-image-banner",
+      "settings": {}
+    },
+    "jkl_editorial_eRNaKg": {
+      "type": "jkl-editorial",
+      "disabled": true,
+      "name": "JKL Editorial Story",
+      "settings": {
+        "label": "JKL Fine Wines",
+        "heading": "Our team has over 60 years of combined experience in international wine trading.",
+        "description": "Over the decades, we have built close relationships with Europe's leading winemakers. We are constantly searching for wines with a clear identity, personality, and sense of origin.",
+        "image_position": "wide_left",
+        "show_placeholders": true,
+        "bg_color": "#fcf8f2",
+        "text_color": "#000000",
+        "label_color": "#6d1f2a",
+        "divider_color": "#000000",
+        "divider_opacity": 15,
+        "padding_top": 100,
+        "padding_bottom": 100,
+        "mobile_padding_top": 80,
+        "mobile_padding_bottom": 80
+      }
+    },
+    "faq_jkl": {
+      "type": "jkl-faq",
+      "settings": {
+        "q1_only_locales": "sv"
+      }
+    },
+    "jkl_signup_ECYr3t": {
+      "type": "jkl-signup",
+      "disabled": true,
+      "name": "JKL Signup",
+      "settings": {}
+    },
+    "jkl_text_with_form_Pkzy7G": {
+      "type": "jkl-text-with-form",
+      "name": "JKL text with form",
+      "settings": {
+        "text_set": "home_exceptional",
+        "background_class": "bg-cream-color",
+        "text_class": "color-green-coal",
+        "heading_tag": "h1",
+        "show_form": true,
+        "button_link": "",
+        "button_background": "text-with-form-btn--burgundy"
+      }
+    }
+  },
+  "order": [
+    "hero_banner_jkl",
+    "usp_bar_jkl",
+    "bottle_circles_jkl",
+    "product_carousel_jkl",
+    "people_behind_jkl",
+    "newsletter_signup_jkl",
+    "hero_jkl",
+    "wine_hover_intro_nh3hbR",
+    "signup_jkl",
+    "jkl_text_with_form_WzYymV",
+    "club_banner_jkl",
+    "inspiration_story_jkl",
+    "jkl_signup_with_text_2_hdGdnc",
+    "tasting_boxes_jkl",
+    "story_carousel_jkl",
+    "image_banner_jkl",
+    "jkl_editorial_eRNaKg",
+    "faq_jkl",
+    "jkl_signup_ECYr3t",
+    "jkl_text_with_form_Pkzy7G"
+  ]
+}

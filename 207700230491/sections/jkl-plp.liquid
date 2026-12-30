@@ -1,0 +1,349 @@
+{%- comment -%} Markedsstatus slås op én gang her og gives videre til kortene (se jkl-market). {%- endcomment -%}
+{%- capture list_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+{%- assign list_market = list_market | strip | split: '|' -%}
+{%- assign list_market_open = false -%}
+{%- if list_market[1] == '1' -%}{%- assign list_market_open = true -%}{%- endif -%}
+{{ 'jkl-filter-drawer.css' | asset_url | stylesheet_tag }}
+
+{%- if collection.handle == 'januariurvalet' -%}
+  {% render 'jkl-january-grid', collection: collection, section_id: section.id, market_open: list_market_open %}
+{%- else -%}
+{% render 'breadcrumbs' %}
+
+<!-- === PLP Top === -->
+<div class="plp-top">
+  <div class="plp-top-container">
+    <h1 class="plp-title">
+      {%- if collection.handle == 'all' -%}
+        Alla viner
+      {%- else -%}
+        {{ collection.title | default: 'French wine' }}
+      {%- endif -%}
+    </h1>
+    {%- comment -%}
+      Bourgognefestival 9.–16. oktober 2026 (forlaenget fra 13.) — kun paa
+      /collections/bourgogne. Skjuler sig selv efter fredag 16. oktober, saa den
+      ikke skal fjernes manuelt.
+    {%- endcomment -%}
+    {%- assign plp_today = 'now' | date: '%Y%m%d' | plus: 0 -%}
+    {%- if collection.handle == 'bourgogne' and plp_today <= 20261016 -%}
+      <div class="plp-campaign">
+        <p class="plp-campaign__label">Bourgognefestival · förlängd till fredag 16 oktober</p>
+        <p class="plp-campaign__text">Festivalen har varit en stor succé – så vi förlänger. Bourgogne är ett av de områden vi kan allra bäst och här har vi samlat utvalda viner till festivalpriser.</p>
+        <p class="plp-campaign__label">Dina 150 kr väntar i varukorgen</p>
+        <p>Dras automatiskt i kassan – ingen kod behövs. Festivalpriser och check gäller till och med fredag 16 oktober kl. 23.59</p>
+      </div>
+    {%- endif -%}
+    {%- if collection.metafields.custom.short_text != blank -%}
+      <div class="plp-description">{{ collection.metafields.custom.short_text | metafield_tag }}</div>
+    {%- endif -%}
+    {% render 'jkl-plp-internal-links', collection: collection %}
+  </div>
+</div>
+
+{%- comment -%}
+  Udsolgte vine kommer til sidst.
+
+  Shopify kan ikke selv sortere efter lager, og en kollektion kan have flere
+  varer, end Liquid kan hente på én gang (maks. 250). Derfor bruges Shopifys
+  eget lagerfilter (filter.v.availability) i to omgange:
+
+  1. Side 1 viser de første 24 varer på lager i den valgte sortering. Det er
+     præcis de samme varer, som filteret "på lager" giver på side 1.
+  2. Uendelig scroll fortsætter med "på lager" side 2, 3 osv. Når de er brugt
+     op, fortsætter den med de udsolgte (data-soldout-url, se
+     jkl-plp-infinite-scroll.js).
+
+  Har kunden selv valgt lagerfilteret, eller er der kun varer på lager eller
+  kun udsolgte, vises listen som før. Det samme gælder ?page=2 og frem, som kun
+  bruges af links til Google. Inden for hver side kommer udsolgte årgange
+  (varianter) også efter dem på lager.
+{%- endcomment -%}
+{%- liquid
+  assign plp_entry = false
+  assign plp_instock_url = blank
+  assign plp_soldout_url = blank
+  assign plp_instock_total = 0
+  assign plp_soldout_total = 0
+  assign plp_availability_chosen = false
+
+  for filter in collection.filters
+    if filter.param_name == 'filter.v.availability'
+      if filter.active_values.size > 0
+        assign plp_availability_chosen = true
+      endif
+      for value in filter.values
+        if value.value == '1'
+          assign plp_instock_total = value.count
+          assign plp_instock_url = value.url_to_add
+        elsif value.value == '0'
+          assign plp_soldout_total = value.count
+          assign plp_soldout_url = value.url_to_add
+        endif
+      endfor
+    endif
+  endfor
+
+  if current_page == 1 and plp_availability_chosen == false and plp_instock_total > 0 and plp_soldout_total > 0 and plp_instock_url != blank and plp_soldout_url != blank
+    assign plp_entry = true
+  endif
+
+  if plp_entry
+    assign plp_entry_needed = plp_instock_total
+    if plp_entry_needed > 24
+      assign plp_entry_needed = 24
+    endif
+  endif
+-%}
+{%- comment -%}
+  Varerne på lager til side 1 findes blandt de første 100 i sorteringen. Er
+  der for få (mange udsolgte øverst), prøves de første 250. Er der stadig for
+  få, vises listen som før i stedet for at springe varer over.
+{%- endcomment -%}
+{%- if plp_entry -%}
+  {%- paginate collection.products by 100 -%}
+    {%- assign plp_entry_products = collection.products | where: 'available' -%}
+  {%- endpaginate -%}
+  {%- if plp_entry_products.size < plp_entry_needed -%}
+    {%- paginate collection.products by 250 -%}
+      {%- assign plp_entry_products = collection.products | where: 'available' -%}
+    {%- endpaginate -%}
+  {%- endif -%}
+  {%- if plp_entry_products.size < plp_entry_needed -%}
+    {%- assign plp_entry = false -%}
+  {%- endif -%}
+{%- endif -%}
+
+<!-- === PLP Container === -->
+<div class="plp-container">
+  {%- paginate collection.products by 24 -%}
+
+  {%- if collection.products.size > 0 -%}
+
+  {%- comment -%}
+    ItemList skal renderes herinde: collection.products er kun den aktuelle
+    sides 24 produkter inde i paginate-blokken. De øvrige schema-noder kommer
+    fra seo-schema.liquid via layoutet.
+  {%- endcomment -%}
+  {%- render 'seo-schema-itemlist', products: collection.products, paginate: paginate -%}
+
+  <!-- Filter Bar -->
+  <div class="plp-filter">
+    {% render 'jkl-filter-tabs', filters: collection.filters %}
+    <div class="filter-right">
+      {%- assign current_sort_by = collection.sort_by | default: collection.default_sort_by -%}
+      {%- assign current_sort_name = blank -%}
+      {%- for option in collection.sort_options -%}
+        {%- if option.value == current_sort_by -%}
+          {%- assign current_sort_name = option.name -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if current_sort_name == blank -%}
+        {%- assign current_sort_name = current_sort_by -%}
+      {%- endif -%}
+      <label class="filter-sort filter-sort-desktop">
+        <span>{{ 'jkl.sort_by' | t }}</span>
+        <select class="filter-sort-select" name="sort_by" data-filter-sort aria-label="Sort products">
+          {%- for option in collection.sort_options -%}
+            <option value="{{ option.value | escape }}"{% if option.value == current_sort_by %} selected{% endif %}>{{ option.name }}</option>
+          {%- endfor -%}
+        </select>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+      </label>
+      <button class="filter-sort filter-sort-mobile" type="button" data-sort-drawer-open aria-haspopup="dialog" aria-controls="sortDrawerOverlay">
+        <span>{{ 'jkl.sort_by' | t }} <span data-sort-current-label>{{ current_sort_name }}</span></span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+      </button>
+      <span class="filter-divider"></span>
+      <button class="filter-btn" id="filterDrawerOpen" type="button" aria-haspopup="dialog" aria-controls="filterDrawerOverlay">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+        <span class="filter-btn-label">{{ 'blocks.filter' | t }}</span>
+        <span class="filter-count" data-filter-count hidden>0</span>
+      </button>
+      <span class="filter-divider"></span>
+      <div class="view-switcher">
+        <button class="view-btn active" data-view="grid">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0.5" y="0.5" width="5" height="5" stroke="currentColor"/><rect x="8.5" y="0.5" width="5" height="5" stroke="currentColor"/><rect x="0.5" y="8.5" width="5" height="5" stroke="currentColor"/><rect x="8.5" y="8.5" width="5" height="5" stroke="currentColor"/>
+          </svg>
+        </button>
+        <button class="view-btn" data-view="list">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="0" y1="2" x2="14" y2="2" stroke="currentColor"/><line x1="0" y1="7" x2="14" y2="7" stroke="currentColor"/><line x1="0" y1="12" x2="14" y2="12" stroke="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === Product Grid === -->
+  <div
+    class="plp-product-list plp-grid active"
+    data-no-results="{{ 'content.no_products_found' | t }}"
+    data-section-id="{{ section.id }}"
+    data-current-page="{{ paginate.current_page }}"
+    data-total-pages="{{ paginate.pages }}"
+    {%- if plp_entry -%}
+      {%- comment -%} Første side af "på lager"-rækken; se forklaringen øverst. {%- endcomment -%}
+      {%- if plp_instock_total > 24 -%}
+        data-next-url="{{ plp_instock_url }}&page=2"
+        data-soldout-url="{{ plp_soldout_url }}"
+      {%- else -%}
+        data-next-url="{{ plp_soldout_url }}"
+      {%- endif -%}
+    {%- else -%}
+      data-next-url="{% if paginate.next %}{{ paginate.next.url }}{% endif %}"
+    {%- endif %}
+  >
+    {%- liquid
+      if plp_entry
+        assign plp_grid_products = plp_entry_products
+      else
+        assign plp_grid_products = collection.products
+      endif
+    -%}
+    {%- comment -%} To gennemløb: først årgange på lager, derefter de udsolgte. {%- endcomment -%}
+    {%- for plp_pass in (1..2) -%}
+      {%- for product in plp_grid_products limit: 24 -%}
+        {%- for variant in product.variants -%}
+          {%- comment -%} Liquid læser and/or fra højre uden parenteser, derfor to trin. {%- endcomment -%}
+          {%- assign plp_show_card = false -%}
+          {%- if plp_pass == 1 -%}
+            {%- if variant.available -%}{%- assign plp_show_card = true -%}{%- endif -%}
+          {%- else -%}
+            {%- unless variant.available -%}{%- assign plp_show_card = true -%}{%- endunless -%}
+          {%- endif -%}
+          {%- if plp_show_card -%}
+            {% render 'jkl-product-card', product: product, variant: variant, collection_card: true, section_id: section.id, card_index: forloop.index, market_open: list_market_open %}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  </div>
+  <div
+    class="plp-infinite-scroll"
+    data-plp-infinite-scroll-sentinel
+    aria-live="polite"
+    {% unless paginate.next or plp_entry %}
+      hidden
+    {% endunless %}
+  >
+    <span class="plp-infinite-scroll__loader"></span>
+  </div>
+
+  {%- comment -%}
+    Rigtige, server-renderede links til ?page=N. Uendelig scroll henter siderne
+    via fetch, når sentinel'en kommer i syne, men Googlebot scroller ikke, så
+    den observer udløses aldrig under crawl. Uden de her links kan intet efter
+    de første 24 produkter nås fra kategorisiden.
+
+    Genbruger temaets pagination-controls, så URL'erne bevarer filter- og
+    sorteringsparametre og labels er oversatte. Wrapperen skjuler den visuelt,
+    så designet er uændret; linkene bliver i DOM'en — infinite-scroll-scriptet
+    rører kun griddet og sentinel'en, aldrig den her nav.
+  {%- endcomment -%}
+  <div class="plp-pagination-crawlable">
+    {%- render 'pagination-controls', paginate: paginate -%}
+  </div>
+
+  {%- else -%}
+
+  <!-- Empty collection: hide filter + grid, show newsletter signup -->
+  <div class="plp-empty-signup">
+    <h3>{{ 'jkl.plp_empty_heading' | t: collection_title: collection.title }}</h3>
+    <p>{{ 'jkl.plp_empty_text' | t }}</p>
+    {%- comment -%}
+      Ren nyhedsbrevstilmelding — kaldes uden customer_tags-parametre, som på
+      søgesidens tomme tilstand. Med dem sætter snippet'en is_member_signup og
+      begynder både at melde den besøgende ind i JKL Club via app-proxyen og at
+      vise klub-tekster i stedet for formularen. Selve nyhedsbrevstilmeldingen
+      sker uanset hvad: formularen sender altid contact[tags] = newsletter,landing.
+
+      Medlemstjek hører hjemme i snippet'en, som allerede har det — derfor er
+      der ikke noget is_club_member-tjek her.
+    {%- endcomment -%}
+    {% render 'jkl-signup-form', form_id: section.id %}
+  </div>
+
+  {%- endif -%}
+  {%- endpaginate -%}
+
+</div>
+
+<!-- === Filter Drawer === -->
+{%- case section.settings.filter_style -%}
+  {%- when 'layer' -%}
+    {% render 'jkl-filter-drawer-layer', collection: collection %}
+  {%- else -%}
+    {% render 'jkl-filter-drawer-expand', collection: collection %}
+{%- endcase -%}
+
+{% render 'jkl-sort-drawer', results: collection %}
+
+<!-- === bottom collection info === -->
+{%- if collection.description != blank -%}
+<div class="plp-bottom-container">
+  <div class="plp-big-description">{{ collection.description }}</div>
+</div>
+{%- endif -%}
+
+{%- comment -%}
+  Flytter kortenes save-badge op paa producentlinjen. Delt med jkl-search,
+  jkl-wishlist og jkl-product-carousel — se assets/jkl-save-badge.js.
+{%- endcomment -%}
+<script src="{{ 'jkl-save-badge.js' | asset_url }}" defer></script>
+
+<script>
+  (function () {
+    var gridBtn = document.querySelector('[data-view="grid"]');
+    var listBtn = document.querySelector('[data-view="list"]');
+    var productList = document.querySelector('.plp-product-list');
+    if (!gridBtn || !listBtn || !productList) return;
+
+    gridBtn.addEventListener('click', function () {
+      productList.classList.add('plp-grid');
+      productList.classList.remove('plp-list');
+      gridBtn.classList.add('active');
+      listBtn.classList.remove('active');
+    });
+
+    listBtn.addEventListener('click', function () {
+      productList.classList.add('plp-list');
+      productList.classList.remove('plp-grid');
+      listBtn.classList.add('active');
+      gridBtn.classList.remove('active');
+    });
+  })();
+</script>
+
+<script src="{{ 'jkl-filter-drawer.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'jkl-plp-infinite-scroll.js' | asset_url }}" defer="defer"></script>
+
+<script src="{{ 'jkl-card-quantity.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+{% schema %}
+{
+  "name": "JKL Collection Page",
+  "tag": "section",
+  "class": "jkl-plp-section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "filter_style",
+      "label": "Filter drawer style",
+      "options": [
+        { "value": "expand", "label": "Filters - Expand" },
+        { "value": "layer", "label": "Filters - Layer" }
+      ],
+      "default": "expand"
+    }
+  ],
+  "presets": []
+}
+{% endschema %}

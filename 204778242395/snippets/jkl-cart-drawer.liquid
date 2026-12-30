@@ -1,0 +1,684 @@
+{%- liquid
+  # Fragt og salgsstatus kommer fra metaobjektet "Markets" i admin
+  # (jkl-cart-shipping og jkl-market).
+  capture drawer_ship
+    render 'jkl-cart-shipping'
+  endcapture
+  assign drawer_ship = drawer_ship | strip | split: '|'
+  assign drawer_shipping_known = false
+  if drawer_ship[0] == '1'
+    assign drawer_shipping_known = true
+  endif
+  assign drawer_shipping_cents = drawer_ship[1] | plus: 0
+  assign drawer_shipping_base = drawer_ship[2] | plus: 0
+  assign drawer_free_from = drawer_ship[3] | plus: 0
+  assign drawer_total = cart.total_price | plus: drawer_shipping_cents
+
+  capture drawer_market
+    render 'jkl-market'
+  endcapture
+  assign drawer_market = drawer_market | strip | split: '|'
+  assign drawer_open = true
+  if drawer_market[1] != '1'
+    assign drawer_open = false
+  endif
+
+  # "fra 149 kr": prisen er den billigste levering, kassen kan vaelge.
+  assign ship_from_tpl = 'jkl.cart_shipping_from_html' | t: amount: '__AMOUNT__'
+-%}
+<style>
+  /* Toggle empty vs filled cart state (kept in sync by JS via .is-empty) */
+  .cart-drawer.is-empty .cart-drawer-filled { display: none; }
+  .cart-drawer:not(.is-empty) .cart-drawer-empty { display: none; }
+.jkl-cart-payments { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 10px 16px; background: var(--color-cream); color: #1a1914; font-size: 13px; flex-wrap: wrap; }
+  .jkl-cart-payments .jkl-cart-payment-icon { width: 42px; height: 26px; }
+  #cartDrawerItems, #cartDrawerOverlay .cart-drawer-header, #cartDrawerOverlay .cart-drawer.is-empty, #cartDrawerOverlay .cart-drawer-empty { background: var(--jkl-color-background, #fffcf5); }
+  #cartDrawerOverlay .cart-drawer,
+  #cartDrawerOverlay .cart-drawer-header,
+  #cartDrawerOverlay .cart-drawer-filled,
+  #cartDrawerOverlay .cart-drawer-empty,
+  #cartDrawerOverlay .cart-drawer-items,
+  #cartDrawerOverlay .cart-drawer-club-banner { background: var(--jkl-color-background, #fffcf5); }
+  #cartDrawerOverlay .cart-drawer-bottom { margin-top: 80px; }
+</style>
+
+<div class="cart-drawer-overlay" id="cartDrawerOverlay">
+  <div class="cart-backdrop overlay"></div>
+  <div class="cart-panels">
+    {%- comment -%}
+      Upsell-panelet er slaaet fra. Indholdet er en statisk mockup: samme
+      hardcodede vin fem gange, engelske tekster uden locale-noegler og ingen
+      JS bag. Markuppet staar her, indtil der bygges rigtig upsell-logik.
+      For at tage det i brug igen: fjern denne comment og den efter </aside>.
+    {%- endcomment -%}
+    {%- comment -%}
+    <aside class="cart-upsell-panel" id="cartUpsellPanel">
+      <div class="cart-upsell-header">
+        <h3 class="cart-upsell-title">Upsell products</h3>
+      </div>
+      <div class="cart-upsell-content">
+         {% for item in (1..5) %}
+        <article class="upsell-item">
+          <div class="upsell-item-top">
+            <div class="upsell-item-info">
+              <p class="upsell-item-winery">Château Poujeaux</p>
+              <p class="upsell-item-name">Château Poujeaux 2016</p>
+            </div>
+            
+          </div>
+
+          <div class="upsell-item-price-wrapper">
+            <button class="upsell-item-add" aria-label="Add to cart">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 7h12l1 15H5L6 7z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                <path d="M9 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+              </svg>
+            </button>
+            <div class="upsell-item-price-block">
+              <span class="upsell-item-price">559,95</span>
+              <span class="upsell-item-price-label">Per bottle</span>
+            </div>
+          </div>
+          <div class="upsell-item-image-wrap">
+            <span class="upsell-item-ribbon">{% for i in (1..3) %}{{ 'jkl.badge_member_price' | t }}{% unless forloop.last %} — {% endunless %}{% endfor %}</span>
+            <div class="upsell-item-bottle-shadow"></div>
+          </div>
+        </article>
+        {% endfor  %}
+      </div>
+    </aside>
+    {%- endcomment -%}
+
+    <aside class="cart-drawer{% if cart.item_count == 0 %} is-empty{% endif %}">
+    <div class="cart-drawer-header">
+      <h2 class="cart-drawer-title">{{ 'jkl.cart_title' | t }}</h2>
+      <button class="cart-drawer-close" id="cartDrawerClose" aria-label="Close cart"></button>
+    </div>
+
+    {%- comment -%} Empty state — always in the DOM, shown via .is-empty on .cart-drawer {%- endcomment -%}
+    <div class="cart-drawer-empty" id="cartDrawerEmpty">
+      <div class="cart-empty-text">{{ 'content.your_cart_is_empty' | t }}</div>
+      <div class="cart-empty-actions">
+        <button class="btn btn-primary" onclick="window.location.href='{{ routes.root_url }}'">{{ 'jkl.explore_the_shop' | t }}</button>
+      </div>
+    </div>
+
+    {%- comment -%} Filled state — always in the DOM so AJAX can populate it {%- endcomment -%}
+    <div class="cart-drawer-filled" id="cartDrawerFilled">
+    {% comment %}
+      <p class="cart-shipment-notice">{{ 'jkl.first_shipment' | t }}</p>
+    {% endcomment %}
+    {% render 'jkl-free-shipping-bar' %}
+
+    <div class="cart-drawer-items" id="cartDrawerItems">
+      {% render 'jkl-cart-drawer-items-list' %}
+    </div>
+    {%- liquid
+      # Subtotal = sum of single-bottle price (prices JSON, none_member qty 1) × quantity
+      # across all lines. Discount = that subtotal minus the actual cart total.
+      # Falls back to original_line_price for any line missing JSON data.
+      # The JS updateCartTotals() recomputes the same subtotal/discount from the
+      # unit prices the jkl-cart-drawer-items section emits, so they stay in sync.
+      assign json_subtotal = 0
+      assign auto_discounts_total = 0
+      
+      for item in cart.items
+        assign item_single = nil
+        assign pdata = item.variant.metafields.custom.prices.value
+        assign cdata = pdata[localization.country.iso_code]
+        if cdata
+          for tier in cdata.none_member
+            if tier.qty == 1
+              assign item_single = tier.price
+            endif
+          endfor
+        endif
+        if item_single != nil
+          assign line_old = item_single | times: item.quantity | times: 100 | round
+        else
+          assign line_old = item.original_line_price
+        endif
+        assign json_subtotal = json_subtotal | plus: line_old
+
+        assign line_auto_discount = item.line_level_total_discount
+        if line_auto_discount == 0 and item.discounts.size > 0
+          for d in item.discounts
+            if d.title != cart.cart_level_discount_applications[0].title
+              assign line_auto_discount = line_auto_discount | plus: d.amount
+            endif
+          endfor
+        endif
+        assign auto_discounts_total = auto_discounts_total | plus: line_auto_discount
+      endfor
+
+      assign member_savings_from_metafield = json_subtotal | minus: cart.original_total_price
+      if member_savings_from_metafield < 0
+        assign member_savings_from_metafield = 0
+      endif
+      
+      assign total_member_discount = member_savings_from_metafield | plus: auto_discounts_total
+
+      assign json_code_discount = 0
+      assign code_titles = ''
+      for app in cart.cart_level_discount_applications
+        assign json_code_discount = json_code_discount | plus: app.total_allocated_amount
+        if code_titles != ''
+          assign code_titles = code_titles | append: ', '
+        endif
+        assign code_titles = code_titles | append: app.title
+      endfor
+      assign total_member_discount = json_subtotal | minus: cart.total_price | minus: json_code_discount | at_least: 0
+
+    -%}
+
+    <div class="cart-drawer-bottom">
+      <div class="cart-summary-row">
+        <span>{{ 'jkl.cart_subtotal' | t }}</span>
+        <span id="cartSubtotal">{% render 'jkl-money', cents: json_subtotal, trim_zero_decimals: true %}</span>
+      </div>
+      <div class="cart-summary-row" id="cartDiscountRow"{% unless total_member_discount > 0 %} style="display:none"{% endunless %}>
+        <span>{{ 'jkl.cart_discount' | t }}</span> 
+        <span id="cartMemberDiscount">-{% render 'jkl-money', cents: total_member_discount, currency: cart.currency.iso_code, trim_zero_decimals: true %}</span>
+      </div>
+      <div class="cart-summary-row" id="cartCodeDiscountRow"{% unless json_code_discount > 0 %} style="display:none"{% endunless %}>
+        <span>
+          <span id="cartCodeDiscountTitle">
+            {%- if code_titles != '' -%}
+              {{ code_titles }}
+            {%- else -%}
+              {{ 'content.discount_code' | t }}
+            {%- endif -%}
+          </span>
+        </span>
+        <span id="cartCodeDiscount">-{% render 'jkl-money', cents: json_code_discount, trim_zero_decimals: true %}</span>
+      </div>
+      <div class="cart-summary-row" id="cartShippingRow">
+        <span>
+          {{ 'jkl.cart_shipping' | t }}
+        </span>
+        <span id="cartShipping">{% if drawer_shipping_known %}{% if drawer_shipping_cents > 0 %}{%- capture ship_amount -%}{% render 'jkl-money', cents: drawer_shipping_cents, trim_zero_decimals: true %}{%- endcapture -%}{{ ship_from_tpl | replace: '__AMOUNT__', ship_amount }}{% else %}{{ 'jkl.cart_shipping_free' | t }}{% endif %}{% else %}{{ 'jkl.cart_shipping_checkout' | t }}{% endif %}</span>
+      </div>
+      <div class="cart-summary-divider"></div>
+      <div class="cart-summary-row cart-summary-total">
+        <span>{{ 'jkl.cart_total_label' | t }}</span>
+        <span class="cart-total-price" id="cartTotal">{% render 'jkl-money', cents: drawer_total, trim_zero_decimals: true %}</span>
+      </div>
+      {%- assign terms_url = shop.terms_of_service.url | default: '/policies/terms-of-service' -%}
+      {%- capture terms_link -%}<a href="{{ terms_url }}" class="cart-terms-link" target="_blank" rel="noopener">{{ 'jkl.terms_link' | t }}</a>{%- endcapture -%}
+      {%- assign terms_text = 'jkl.accept_terms' | t: link: '||LINK||' -%}
+      <label class="cart-terms" id="cartTerms">
+        <input type="checkbox" class="cart-terms-checkbox" id="cartTermsCheckbox">
+        <span class="cart-terms-label">{{ terms_text | replace: '||LINK||', terms_link }}</span>
+      </label>
+      <div class="cart-drawer-buttons">
+        <button type="button" class="cart-btn-outline" id="cartContinueShopping">{{ 'jkl.cart_continue_shopping' | t }}</button>
+        {%- if drawer_open -%}
+          <a href="/checkout" class="btn btn-primary" id="cartCheckoutBtn">{{ 'content.checkout' | t }}</a>
+        {%- endif -%}
+      </div>
+      {%- unless drawer_open -%}
+        {%- comment -%} Markedet er ikke åbent for salg (Markets › Åben for salg). {%- endcomment -%}
+        <p class="jkl-market-closed">
+          {{ 'jkl.market_closed' | t }}
+          <button type="button" class="jkl-market-closed__notify" data-jkl-soon-open>{{ 'jkl.coming_soon.notify' | t }}</button>
+        </p>
+      {%- endunless -%}
+    </div>
+    <div class="jkl-cart-payments">
+      <span>{{ 'jkl.cart_payment_secure' | t }}</span>
+      {{ 'klarna' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+      {{ 'swish' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+      {{ 'master' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+      {{ 'visa' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+    </div>
+    </div>{%- comment -%} /.cart-drawer-filled {%- endcomment -%}
+    </aside>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var overlay = document.getElementById('cartDrawerOverlay');
+    var closeBtn = document.getElementById('cartDrawerClose');
+    var backdrop = overlay.querySelector('.cart-backdrop');
+    var cartBtns = document.querySelectorAll('.cart-button');
+
+    function openCart() {
+      overlay.classList.add('cart-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCart() {
+      var cartDrawer = document.querySelector('.cart-drawer');
+      var cartUpsell = document.querySelector('.cart-upsell-panel');
+
+      if (cartDrawer) cartDrawer.classList.add('closing');
+      if (cartUpsell) cartUpsell.classList.add('closing');
+
+      // Wait for animations to complete (1s duration)
+      setTimeout(function() {
+        overlay.classList.remove('cart-open');
+        document.body.style.overflow = '';
+        if (cartDrawer) cartDrawer.classList.remove('closing');
+        if (cartUpsell) cartUpsell.classList.remove('closing');
+      }, 1000);
+    }
+
+    cartBtns.forEach(function (cartBtn) {
+      cartBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        openCart();
+      });
+    });
+
+    closeBtn.addEventListener('click', closeCart);
+    var continueBtn = document.getElementById('cartContinueShopping');
+    if (continueBtn) continueBtn.addEventListener('click', closeCart);
+
+    // Require terms acceptance before checkout. On click, if the box is unchecked,
+    // block navigation and turn the checkbox + label red until it's ticked.
+    var termsWrap = document.getElementById('cartTerms');
+    var termsBox = document.getElementById('cartTermsCheckbox');
+    var checkoutBtn = document.getElementById('cartCheckoutBtn');
+
+    if (checkoutBtn && termsBox && termsWrap) {
+      checkoutBtn.addEventListener('click', function (e) {
+        if (!termsBox.checked) {
+          e.preventDefault();
+          termsWrap.classList.add('terms-error');
+        }
+      });
+      termsBox.addEventListener('change', function () {
+        if (termsBox.checked) termsWrap.classList.remove('terms-error');
+      });
+      // The terms link sits inside the <label>, so a click would otherwise toggle
+      // the checkbox — let it just open the policy page instead.
+      var termsLink = termsWrap.querySelector('.cart-terms-link');
+      if (termsLink) termsLink.addEventListener('click', function (e) { e.stopPropagation(); });
+    }
+
+    // Close when clicking outside the drawer panel (backdrop or empty overlay area).
+    overlay.addEventListener('click', function (e) {
+      if (!e.target.closest('.cart-drawer')) {
+        closeCart();
+      }
+    });
+
+    // Close on Escape while the drawer is open.
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && overlay.classList.contains('cart-open')) {
+        closeCart();
+      }
+    });
+
+    // Section Rendering API id for the drawer's line items. Rendering them
+    // server-side is what lets the member CTA and the strikethrough old price
+    // show up straight away — both come from variant metafields, which
+    // /cart.js does not carry.
+    var ITEMS_SECTION_ID = 'jkl-cart-drawer-items';
+
+    // Swap in freshly rendered line-item markup and refresh the unit-price map
+    // the totals are computed from. `html` is the section's HTML; it arrives
+    // either inside a cart AJAX response or from ?section_id=.
+    function applyItemsHTML(html) {
+      var itemsEl = document.getElementById('cartDrawerItems');
+      if (!itemsEl || typeof html !== 'string') return;
+
+      // The Section Rendering API wraps the output in #shopify-section-<id>.
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var wrapper = doc.getElementById('shopify-section-' + ITEMS_SECTION_ID);
+      var markup = wrapper ? wrapper.innerHTML : html;
+
+      itemsEl.innerHTML = markup;
+
+      var unitsEl = itemsEl.querySelector('[data-jkl-cart-units]');
+      if (unitsEl) {
+        try {
+          var units = JSON.parse(unitsEl.textContent || '{}');
+          // Replace rather than merge: the section lists every variant now in
+          // the cart, so stale entries should not survive a removal.
+          __jklUnit = units;
+          window.__jklUnit = __jklUnit;
+        } catch (err) {
+          console.error('Could not read cart unit prices:', err);
+        }
+      }
+    }
+
+    // Re-render the drawer from a cart payload. `sectionHTML` is optional — when
+    // the caller asked for the section alongside the mutation it comes back in
+    // the same response, so no extra request is needed.
+    function renderDrawer(cart, sectionHTML) {
+      var drawer = document.querySelector('.cart-drawer');
+      var isEmpty = !cart.items || cart.items.length === 0;
+
+      // Toggle empty vs filled state so the drawer flips correctly even when it
+      // loaded empty (both states are always present in the DOM now).
+      if (drawer) drawer.classList.toggle('is-empty', isEmpty);
+
+      if (isEmpty) {
+        var itemsEl = document.getElementById('cartDrawerItems');
+        if (itemsEl) itemsEl.innerHTML = '';
+        __jklUnit = {};
+        window.__jklUnit = __jklUnit;
+      } else if (typeof sectionHTML === 'string') {
+        applyItemsHTML(sectionHTML);
+      }
+      updateCartTotals(cart);
+    }
+
+    // Pulls the section id out of a cart AJAX response, whichever shape it has.
+    function sectionFromCartResponse(cart) {
+      return cart && cart.sections ? cart.sections[ITEMS_SECTION_ID] : undefined;
+    }
+
+    // Fallback for cart changes we did not issue ourselves, so could not attach
+    // `sections` to: fetch the cart and the rendered items side by side.
+    function fetchCartAndSection() {
+      return Promise.all([
+        fetch('/cart.js', { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }),
+        fetch(window.location.pathname + '?section_id=' + ITEMS_SECTION_ID).then(function (r) { return r.text(); })
+      ]);
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Fetch the latest cart plus freshly rendered line items, then open the
+    // drawer. Used for cart changes made elsewhere, where we could not attach
+    // `sections` to the mutation itself.
+    function refreshAndOpenCart() {
+      fetchCartAndSection()
+        .then(function (result) {
+          renderDrawer(result[0], result[1]);
+          openCart();
+        })
+        .catch(function (err) {
+          console.error('Could not refresh cart drawer:', err);
+        });
+    }
+
+    // AJAX add-to-cart for native (non product-form-component) /cart/add forms, e.g. the PDP form.
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      var action = form.getAttribute && form.getAttribute('action');
+      if (!action || action.indexOf('/cart/add') === -1) return;
+      // Shopify's product-form-component handles its own submit + dispatches cart:update (handled below).
+      if (form.closest('product-form-component')) return;
+
+      e.preventDefault();
+
+      var formData = new FormData(form);
+      // Ask for the rendered line items in the same response as the add, so the
+      // drawer needs no follow-up request to show the new line correctly.
+      formData.append('sections', ITEMS_SECTION_ID);
+      formData.append('sections_url', window.location.pathname);
+
+      fetch('/cart/add.js', { method: 'POST', body: formData })
+        .then(function (res) {
+          if (!res.ok) throw new Error('Add to cart failed: ' + res.status);
+          return res.json();
+        })
+        .then(function (added) {
+          var sectionHTML = added && added.sections ? added.sections[ITEMS_SECTION_ID] : undefined;
+          // /cart/add.js returns the added line, not the whole cart, so the
+          // totals still need the cart itself.
+          return fetch('/cart.js', { headers: { 'Accept': 'application/json' } })
+            .then(function (res) { return res.json(); })
+            .then(function (cart) {
+              renderDrawer(cart, sectionHTML);
+              openCart();
+            });
+        })
+        .catch(function (err) {
+          console.error('Add to cart failed:', err);
+        });
+    });
+
+    // Shopify product-form-component (e.g. quick-add) dispatches a bubbling cart:update on add.
+    document.addEventListener('cart:update', function (e) {
+      var data = e.detail && e.detail.data;
+      if (!data || data.didError || data.source !== 'product-form-component') return;
+      refreshAndOpenCart();
+    });
+
+    // Expose helpers globally
+    window.jklOpenCart = openCart;
+    window.openCartDrawer = openCart;
+    window.refreshAndOpenCart = refreshAndOpenCart;
+    window.jklUpdateCartTotals = updateCartTotals;
+
+    // Cart quantity buttons (works in both drawer and cart page)
+    var defaultCurrency = {{ cart.currency.iso_code | json }};
+
+    // Number formatting must follow the money's MARKET, not the storefront
+    // language — otherwise a Swedish (SEK) cart shows "3,836.56" instead of
+    // "3 836,56" when the UI language is English. These locales all use a space
+    // thousands-separator + comma decimal, matching the shop's Liquid money output.
+    var MONEY_LOCALE = { SEK: 'sv-SE', DKK: 'da-DK', NOK: 'nb-NO', EUR: 'fi-FI' };
+
+    // Single-bottle unit price (in cents) per variant, from the prices JSON
+    // (none_member, qty 1). Drives the strikethrough "old price", the subtotal
+    // and the discount. Seeded from the markup rendered on page load and
+    // replaced wholesale on every cart change by applyItemsHTML(), so a variant
+    // added after page load is covered without a reload.
+    var __jklUnit = window.__jklUnit || {};
+    (function seedUnitPrices() {
+      var el = document.querySelector('#cartDrawerItems [data-jkl-cart-units]');
+      if (!el) return;
+      try {
+        __jklUnit = JSON.parse(el.textContent || '{}');
+        window.__jklUnit = __jklUnit;
+      } catch (err) {
+        console.error('Could not read cart unit prices:', err);
+      }
+    })();
+
+    function formatMoney(cents, currency) {
+      currency = currency || defaultCurrency;
+      var locale = MONEY_LOCALE[currency] || 'sv-SE';
+      try {
+        return new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: currency,
+          minimumFractionDigits: Math.round(cents) % 100 === 0 ? 0 : 2,
+          maximumFractionDigits: 2
+        }).format(cents / 100);
+      } catch (e) {
+        return (cents / 100).toFixed(Math.round(cents) % 100 === 0 ? 0 : 2) + ' ' + currency;
+      }
+    }
+
+    function updateCartTotals(cart) {
+      var headerPrice = document.querySelector('.cart-button .current-price');
+      if (headerPrice) headerPrice.textContent = formatMoney(cart.total_price, cart.currency);
+      document.querySelectorAll('[data-cart-count]').forEach(function(el) {
+        el.textContent = cart.item_count;
+        el.hidden = !cart.item_count;
+      });
+
+      // Fragten foelger kurven: billigste fragtpris fra Markets-posten, gratis
+      // fra graensen (0 = ingen fri fragt). Se jkl-cart-shipping.
+      var shippingKnown = {{ drawer_shipping_known | json }};
+      var shippingBase = {{ drawer_shipping_base | json }};
+      var freeFrom = {{ drawer_free_from | json }};
+      var shipping = (shippingKnown && cart.item_count > 0 && !(freeFrom > 0 && cart.total_price >= freeFrom)) ? shippingBase : 0;
+      var shippingEl = document.getElementById('cartShipping');
+      if (shippingEl && shippingKnown) {
+        shippingEl.innerHTML = shipping > 0
+          ? {{ ship_from_tpl | json }}.replace('__AMOUNT__', escapeHtml(formatMoney(shipping, cart.currency)))
+          : escapeHtml({{ 'jkl.cart_shipping_free' | t | json }});
+      }
+      // Fragtindikatoren (jkl-free-shipping-bar) i skuffen og paa kurvsiden.
+      document.querySelectorAll('[data-jkl-free-shipping]').forEach(function(bar) {
+        var threshold = parseInt(bar.dataset.threshold, 10);
+        if (!threshold) return;
+        var left = Math.max(0, threshold - cart.total_price);
+        var pct = Math.max(0, Math.min(100, Math.floor(cart.total_price * 100 / threshold)));
+        bar.classList.toggle('is-achieved', left === 0);
+        var fill = bar.querySelector('.jkl-free-shipping__fill');
+        if (fill) fill.style.width = pct + '%';
+        var msg = bar.querySelector('.jkl-free-shipping__message');
+        if (msg) {
+          msg.innerHTML = left > 0
+            ? (bar.dataset.remainingTemplate || '').replace('__AMOUNT__', escapeHtml(formatMoney(left, cart.currency)))
+            : (bar.dataset.achievedTemplate || '');
+        }
+      });
+      document.querySelectorAll('#cartDrawerOverlay .cart-total-price').forEach(function(el) {
+        var total = cart.total_price;
+        if (el.id === 'cartTotal') total += shipping;
+        el.textContent = formatMoney(total, cart.currency);
+      });
+      var jsonSubtotal = 0;
+      (cart.items || []).forEach(function(it) {
+        var u = __jklUnit[it.variant_id];
+        jsonSubtotal += (typeof u === 'number') ? u * it.quantity : it.original_line_price;
+      });
+      document.querySelectorAll('#cartSubtotal').forEach(function(el) {
+        el.textContent = formatMoney(jsonSubtotal, cart.currency);
+      });
+      // Header strikethrough = same JSON subtotal (shown only when above the total)
+      document.querySelectorAll('#cartHeaderOriginal').forEach(function(el) {
+        if (jsonSubtotal > cart.total_price) {
+          el.style.display = '';
+          el.textContent = formatMoney(jsonSubtotal, cart.currency);
+        } else {
+          el.style.display = 'none';
+        }
+      });
+      var cartDiscounts = cart.cart_level_discount_applications || [];
+      var codeDiscount = cartDiscounts.reduce(function(sum, app) {
+        return sum + (app.total_allocated_amount || 0);
+      }, 0);
+      var jsonDiscount = Math.max(0, jsonSubtotal - cart.total_price - codeDiscount);
+      document.querySelectorAll('#cartCodeDiscountRow').forEach(function(row) {
+        row.style.display = codeDiscount > 0 ? '' : 'none';
+        var value = row.querySelector('#cartCodeDiscount');
+        if (value) value.textContent = '-' + formatMoney(codeDiscount, cart.currency);
+        var title = row.querySelector('#cartCodeDiscountTitle');
+        if (title && cartDiscounts.length) title.textContent = cartDiscounts.map(function(app) { return app.title; }).join(', ');
+      });
+      document.querySelectorAll('#cartDiscountRow').forEach(function(row) {
+        var val = row.querySelector('#cartMemberDiscount');
+        if (jsonDiscount > 0) {
+          row.style.display = '';
+          if (val) val.textContent = '-' + formatMoney(jsonDiscount, cart.currency);
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+    }
+
+    var changeUrl = (window.Theme && Theme.routes && Theme.routes.cart_change_url) || '/cart/change.js';
+
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('.cart-qty-btn');
+      if (!btn || btn.dataset.line == null) return;
+
+      var line = parseInt(btn.dataset.line);
+      var qty = parseInt(btn.dataset.qty);
+      var item = btn.closest('.cart-item');
+
+      // Optimistic UI feedback while the request is in flight.
+      if (qty <= 0 && item) {
+        item.style.opacity = '0.3';
+      } else if (item) {
+        var qtyDisplay = item.querySelector('.cart-item-qty span:nth-child(2)');
+        if (qtyDisplay) qtyDisplay.textContent = qty;
+      }
+      btn.style.pointerEvents = 'none';
+
+      fetch(changeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        // `sections` brings the re-rendered line items back in this same
+        // response — no follow-up request.
+        body: JSON.stringify({
+          line: line,
+          quantity: qty,
+          sections: ITEMS_SECTION_ID,
+          sections_url: window.location.pathname
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(cart) {
+        // Re-render from the authoritative cart so line indices stay correct
+        // after removals; renderDrawer also flips to the empty state at 0 items.
+        renderDrawer(cart, sectionFromCartResponse(cart));
+      })
+      .catch(function(err) {
+        console.error('Could not update cart:', err);
+        if (item) item.style.opacity = '';
+        btn.style.pointerEvents = '';
+      });
+    });
+
+    {%- if cart.item_count > 0 -%}
+      // Member prices come from a cart discount keyed on the customer, and
+      // Shopify only re-evaluates those when the cart is written to. Neither
+      // logging in nor logging out writes to the cart, so a cart filled as a
+      // guest keeps guest prices after login — and keeps member prices after
+      // logout — until something touches it.
+      //
+      // Re-submit the current quantities when the identity has changed. That is
+      // a real cart write, so the discount is recalculated, but it changes
+      // nothing and leaves no cart attribute behind. `sections` brings the
+      // re-rendered lines back in the same response.
+      (function repriceCartOnIdentityChange() {
+        var STORAGE_KEY = 'jklCartPricedFor';
+        var identity = {{ customer.id | default: 'guest' | json }};
+
+        var seen;
+        try {
+          seen = window.sessionStorage.getItem(STORAGE_KEY);
+        } catch (err) {
+          // Private mode or blocked storage — skip rather than repricing on
+          // every page view.
+          return;
+        }
+        if (seen === identity) return;
+
+        function remember() {
+          try { window.sessionStorage.setItem(STORAGE_KEY, identity); } catch (err) {}
+        }
+
+        // First page of a session with no stored identity: a guest cart is
+        // already priced as a guest, so only a logged-in customer needs the
+        // write — their cart may have been filled as a guest earlier.
+        if (seen === null && identity === 'guest') {
+          remember();
+          return;
+        }
+
+        var updates = {};
+        {%- for item in cart.items -%}
+          updates[{{ item.variant.id | json }}] = {{ item.quantity | json }};
+        {%- endfor -%}
+
+        fetch('/cart/update.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            updates: updates,
+            sections: ITEMS_SECTION_ID,
+            sections_url: window.location.pathname
+          })
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (cart) {
+            remember();
+            // Repaint without opening the drawer — the header total picks up the
+            // new prices too.
+            renderDrawer(cart, sectionFromCartResponse(cart));
+          })
+          .catch(function (err) {
+            console.error('Could not reprice cart after identity change:', err);
+          });
+      })();
+    {%- endif -%}
+  })();
+</script>

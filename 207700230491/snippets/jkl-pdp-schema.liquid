@@ -1,0 +1,249 @@
+{%- comment -%}
+  Consolidated Product JSON-LD: standard Schema.org Product fields
+  (name, description, image, sku, brand, offers) + wine-specific
+  fields (country, region, vintage, alcohol, volume).
+  Replaces Shopify's auto-generated structured_data filter.
+{%- endcomment -%}
+
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+{%- assign vendor_object = product.metafields.custom.vendor.value -%}
+{%- assign vendor = vendor_object.name.value | default: product.vendor -%}
+{%- assign vendor_homepage = vendor_object.homepage.value -%}
+{%- assign vendor_collection_url = vendor_object.vendor_collection.value.url -%}
+{%- comment -%}
+  Landet hentes fra name-feltet og ikke h1 som de øvrige. h1 er et
+  SEO-overskriftsfelt ("Viner från Frankrike") og bruges til visning; her skal
+  værdien være selve landenavnet, ellers er countryOfOrigin forkerte data.
+{%- endcomment -%}
+{%- assign country = product.metafields.custom.country.value.name.value -%}
+{%- assign region = product.metafields.custom.region.value.h1 | default: product.metafields.custom.region.value.name -%}
+{%- assign subregion = product.metafields.custom.sub_region.value.h1 | default: product.metafields.custom.sub_region.value.name -%}
+{%- assign district = product.metafields.custom.district.value.h1 | default: product.metafields.custom.district.value.name -%}
+{%- assign wine_type = product.metafields.custom.type.value.h1 | default: product.metafields.custom.type.value.type -%}
+{%- comment -%} Samme regel som på produktsiden (jkl-pdp): kollektionens titel på øvrige sprog. {%- endcomment -%}
+{%- liquid
+  unless request.locale.iso_code == 'da' or request.locale.iso_code == 'sv'
+    if wine_type != blank
+      assign wine_type = product.metafields.custom.type.value.collection.value.title | default: wine_type
+    endif
+  endunless
+-%}
+{%- assign volume = product.metafields.custom.volume -%}
+{%- comment -%}
+  Domænet tages fra canonical_url og ikke shop.url. shop.url er altid butikkens
+  primære domæne, så på det svenske site ville URL'erne pege på .com.
+{%- endcomment -%}
+{%- assign schema_url_parts = canonical_url | split: '/' -%}
+{%- assign origin = schema_url_parts[0] | append: '//' | append: schema_url_parts[2] -%}
+{%- comment -%}
+  Beskrivelsen tages fra variantens short_description — samme korte tekst som
+  vises øverst på PDP'en og bruges som meta description. Den er skrevet til
+  formålet, hvor product.description ofte er tom eller en lang brødtekst.
+  Er metafeltet tomt, falder vi tilbage på produktets body.
+{%- endcomment -%}
+{%- capture short_description_html %}{{ current_variant.metafields.custom.short_description }}{% endcapture -%}
+{%- capture clean_description %}{% render 'jkl-plain-text', html: short_description_html %}{% endcapture -%}
+{%- assign clean_description = clean_description | strip -%}
+{%- if clean_description == blank -%}
+  {%- capture clean_description %}{% render 'jkl-plain-text', html: product.description %}{% endcapture -%}
+  {%- assign clean_description = clean_description | strip -%}
+{%- endif -%}
+
+{%- comment -%}
+  Navnet sammensættes med jkl-wine-title, så årgangen kommer med foran titlen
+  præcis som i PDP-overskriften. Snippet'et håndterer selv non-vintage: er
+  årgangen 'NV', 'N.V.' eller 0, udelades den sammen med mellemrummet.
+{%- endcomment -%}
+{%- capture product_name %}{% render 'jkl-wine-title', title: product.title, vintage: current_variant.option1 %}{% endcapture -%}
+{%- assign product_name = product_name | strip -%}
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "Product",
+  {%- comment -%}
+    Et stabilt @id, så andre noder kan referere produktet i grafen. Bygget af
+    canonical_url og ikke product.url, så sproget/markedet følger den viste
+    side — samme mønster som #producer og #breadcrumb i de øvrige snippets.
+    canonical_url er uden ?variant, så @id'et er ét pr. produkt, mens hver
+    Offer beholder sin variantspecifikke url.
+  {%- endcomment -%}
+  "@id": "{{ canonical_url }}#product",
+  "name": {{ product_name | json | replace: '\/', '/' }},
+  "url": {{ canonical_url | json | replace: '\/', '/' }}
+  {%- comment -%}
+    sku er anbefalet på Product-noden selv, ikke kun på hver Offer. Med flere
+    varianter findes der ikke ét produkt-SKU, så vi bruger den viste variant —
+    samme kilde som årgang og alkoholprocent nedenfor. De variantspecifikke
+    SKU'er bliver på deres respektive Offers.
+  {%- endcomment -%}
+  {%- if current_variant.sku != blank -%}
+    ,"sku": {{ current_variant.sku | json | replace: '\/', '/' }}
+  {%- endif -%}
+  {%- if clean_description != blank -%}
+    ,"description": {{ clean_description | json | replace: '\/', '/' }}
+  {%- endif -%}
+  {%- if product.featured_image -%}
+    ,"image": {{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json | replace: '\/', '/' }}
+  {%- endif -%}
+  {%- comment -%}
+    brand og manufacturer holdes adskilt: brand er navnet på etiketten,
+    manufacturer er huset, der har lavet vinen. Navnet er det samme, men kun
+    manufacturer peger videre — via #producer-@id'et, som
+    seo-schema-vendor.liquid udsender på producentens collection-side. Det
+    binder vinen sammen med producentsiden i grafen.
+
+    Alle producenter bør have en collection-side. Mangler en enkelt, kunne
+    manufacturer kun gentage brandnavnet, så noden udelades helt frem for at
+    love et #producer-@id, der ikke findes nogen steder.
+  {%- endcomment -%}
+  {%- if vendor != blank -%}
+    ,"brand": { "@type": "Brand", "name": {{ vendor | json | replace: '\/', '/' }} }
+    {%- if vendor_collection_url != blank -%}
+      {%- assign vendor_url = origin | append: vendor_collection_url -%}
+      ,"manufacturer": {
+        "@type": "Winery",
+        "@id": "{{ vendor_url }}#producer",
+        "name": {{ vendor | json | replace: '\/', '/' }},
+        "url": {{ vendor_url | json | replace: '\/', '/' }}
+        {%- if vendor_homepage != blank -%}
+          ,"sameAs": {{ vendor_homepage | json | replace: '\/', '/' }}
+        {%- endif -%}
+      }
+    {%- endif -%}
+  {%- endif -%}
+  {%- comment -%}
+    schema.org forventer en Country-node her, ikke fritekst. Navnet er
+    lokaliseret ("Spanien" på svensk), hvilket er gyldigt — vil man gøre det
+    maskinlæsbart, tilføjes "identifier" med ISO 3166-1 alpha-2, når
+    land-metaobjektet får et felt til koden.
+  {%- endcomment -%}
+  {%- if country != blank -%}
+    ,"countryOfOrigin": { "@type": "Country", "name": {{ country | json | replace: '\/', '/' }} }
+  {%- endif -%}
+  {%- comment -%}
+    category er vintypen og ikke product.type — sidstnævnte er reserveret til
+    'Smagekasse' og siger intet om vinen. Geografien holdes ude af feltet;
+    den står allerede i countryOfOrigin og i Region-egenskaberne nedenfor.
+  {%- endcomment -%}
+  {%- if wine_type != blank -%}
+    ,"category": {{ wine_type | json | replace: '\/', '/' }}
+  {%- endif -%}
+  {%- comment -%}
+    Prisen skal være den, kunden faktisk ser: bundle-, tilbuds- eller
+    medlemspris, afgjort af variantens flag i jkl-price-resolve.liquid.
+    variant.price er ikke brugbar — den viste pris kommer fra metafeltet
+    custom.prices, og på varer uden Shopify-pris er variant.price 0.
+
+    Varianter uden brugbar pris for det aktive land udelades helt, og har ingen
+    af dem en pris, udelades offers-nøglen — et tomt array er ugyldigt.
+  {%- endcomment -%}
+  {%- capture offers_json -%}
+    {%- assign offer_first = true -%}
+    {%- for variant in product.variants -%}
+      {%- capture offer_price %}{% render 'jkl-price-resolve', variant: variant %}{% endcapture -%}
+      {%- assign offer_price = offer_price | strip -%}
+      {%- if offer_price != blank -%}
+        {%- assign offer_country_data = variant.metafields.custom.prices.value[localization.country.iso_code] -%}
+        {%- capture offer_qty %}{% render 'jkl-price-resolve', variant: variant, output: 'qty' %}{% endcapture -%}
+        {%- assign offer_qty = offer_qty | strip | plus: 0 -%}
+        {%- assign offer_currency = offer_country_data.currency | default: cart.currency.iso_code -%}
+        {%- unless offer_first -%},{%- endunless -%}
+        {%- assign offer_first = false -%}
+        {
+          "@type": "Offer",
+          "price": {{ offer_price | plus: 0 | json }},
+          "priceCurrency": {{ offer_currency | json | replace: '\/', '/' }},
+          "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+          "itemCondition": "https://schema.org/NewCondition",
+          "url": {{ origin | append: variant.url | json | replace: '\/', '/' }}
+          {%- if variant.sku != blank -%}
+            ,"sku": {{ variant.sku | json | replace: '\/', '/' }}
+          {%- endif -%}
+          {%- if variant.title != blank and variant.title != "Default Title" -%}
+            ,"name": {{ variant.title | json | replace: '\/', '/' }}
+          {%- endif -%}
+          {%- comment -%}
+            Er varianten sat til volumenpris, er prisen ovenfor pris pr. flaske
+            ved køb af mindst qty stk — ikke prisen for én. eligibleQuantity
+            siger det eksplicit, så en enkelt flaske ikke fremstår billigere,
+            end den er. Enheden udelades bevidst — antallet er flasker, og en
+            unitCode ville kun gentage det, minValue allerede siger.
+          {%- endcomment -%}
+          {%- if offer_qty > 1 -%}
+            ,"eligibleQuantity": { "@type": "QuantitativeValue", "minValue": {{ offer_qty }} }
+          {%- endif -%}
+        }
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- assign offers_json = offers_json | strip -%}
+  {%- if offers_json != blank -%}
+    ,"offers": [{{ offers_json }}]
+  {%- endif -%}
+  {%- assign first = true -%}
+  {%- assign vintage = current_variant.metafields.custom.vintage -%}
+  {%- assign alcohol_percentage = current_variant.metafields.custom.alcohol_percentage -%}
+  {%- comment -%}
+    Druerne er en liste af metaobjekter på varianten og samles til én streng,
+    som PDP'ens faktaboks viser dem. Her bruges name og ikke h1 — h1 er et
+    SEO-overskriftsfelt ("Viner av Chardonnay") og ville sende en overskrift
+    ind som druenavn, samme grund som ved countryOfOrigin ovenfor.
+  {%- endcomment -%}
+  {%- assign grapes = current_variant.metafields.custom.grapes.value -%}
+  {%- capture grapes_value -%}
+    {%- for grape in grapes -%}
+      {{- grape.name | strip_newlines | strip -}}{%- unless forloop.last -%}, {% endunless -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- assign grapes_value = grapes_value | strip -%}
+  {%- comment -%}
+    Alkohol og volumen skal ud som tal og ikke tekst, så værdien kan
+    sammenlignes maskinelt. Enheden ligger i unitText, så den fjernes fra
+    selve værdien, og komma bliver til punktum — JSON kender kun punktum som
+    decimalseparator. plus: 0 gør strengen numerisk, hvorefter json skriver
+    den uden citationstegn.
+
+    Er metafeltet ikke et tal (fx "Magnum"), giver plus: 0 nul. Så falder vi
+    tilbage på den rensede tekst i stedet for at udsende et forkert 0.
+  {%- endcomment -%}
+  {%- assign alcohol_value = alcohol_percentage | remove: '%' | strip | replace: ',', '.' -%}
+  {%- assign alcohol_number = alcohol_value | plus: 0 -%}
+  {%- assign volume_value = volume | remove: 'cl' | remove: 'CL' | strip | replace: ',', '.' -%}
+  {%- assign volume_number = volume_value | plus: 0 -%}
+  ,"additionalProperty": [
+    {%- if vintage != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Vintage", "value": {{ vintage | json | replace: '\/', '/' }} }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if wine_type != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Type", "value": {{ wine_type | json | replace: '\/', '/' }} }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if region != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Region", "value": {{ region | json | replace: '\/', '/' }} }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if subregion != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Sub-region", "value": {{ subregion | json | replace: '\/', '/' }} }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if district != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "District", "value": {{ district | json | replace: '\/', '/' }} }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if grapes_value != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Grapes", "value": {{ grapes_value | json | replace: '\/', '/' }} }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if alcohol_percentage != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Alcohol", "value": {% if alcohol_number > 0 %}{{ alcohol_number | json }}{% else %}{{ alcohol_value | json | replace: '\/', '/' }}{% endif %}, "unitText": "%" }
+      {%- assign first = false -%}
+    {%- endif -%}
+    {%- if volume != blank -%}
+      {% unless first %},{% endunless %}{ "@type": "PropertyValue", "name": "Volume", "value": {% if volume_number > 0 %}{{ volume_number | json }}{% else %}{{ volume_value | json | replace: '\/', '/' }}{% endif %}, "unitText": "cl" }
+      {%- assign first = false -%}
+    {%- endif -%}
+  ]
+}
+</script>

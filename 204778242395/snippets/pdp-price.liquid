@@ -1,0 +1,469 @@
+{%- comment -%}
+  Renders the PDP price block. The HTML output depends on three
+  variant metafields:
+    custom.show_volume_price   (bool)  → bundle vs single
+    custom.on_sale_for_all     (bool)  → offer
+    custom.show_member_price   (bool)  → memberprice (wins over offer)
+
+  Reads pricing data from variant.metafields.custom.prices (JSON),
+  picks the country block via localization.country.iso_code, and
+  resolves the right tier (single = qty 1, bundle = qty > 1).
+
+  Accepts `variant` as parameter. Falls back to the product's
+  selected_or_first_available_variant if not passed.
+{%- endcomment -%}
+
+{%- liquid
+  unless variant
+    assign variant = product.selected_or_first_available_variant
+  endunless
+
+  assign scope = scope | default: 'pdp'
+
+  # Prisen afgoeres af custom.price_config pr. land.
+  capture price_flags
+    render 'jkl-pdp-price-config', variant: variant
+  endcapture
+  assign price_flags = price_flags | strip | split: '|'
+  assign show_volume_price = false
+  if price_flags[0] == '1'
+    assign show_volume_price = true
+  endif
+  assign show_member_price = false
+  if price_flags[1] == '1'
+    assign show_member_price = true
+  endif
+  assign sale_field = price_flags[2] | default: ''
+  assign on_sale_for_all = false
+  if sale_field != blank
+    assign on_sale_for_all = true
+  endif
+  assign customer_is_member = false
+  if price_flags[3] == '1'
+    assign customer_is_member = true
+  endif
+  assign member_sale_field = price_flags[4] | default: ''
+  assign on_sale_for_members = false
+  if price_flags[6] == '1'
+    assign on_sale_for_members = true
+  endif
+
+  if show_volume_price
+    assign pricing_mode = 'bundle'
+  else
+    assign pricing_mode = 'single'
+  endif
+
+  if show_member_price
+    assign pricing_variant = 'memberprice'
+  elsif on_sale_for_all
+    assign pricing_variant = 'offer'
+  else
+    assign pricing_variant = 'no_offer'
+  endif
+
+  assign show_price_type = pricing_mode | append: '_price_' | append: pricing_variant
+
+  assign prices_data = variant.metafields.custom.prices.value
+  assign country_code = localization.country.iso_code
+  assign country_data = prices_data[country_code]
+  assign currency = country_data.currency
+
+  assign single_tier = nil
+  assign bundle_tier = nil
+  for tier in country_data.none_member
+    if tier.qty == 1
+      assign single_tier = tier
+    else
+      assign bundle_tier = tier
+    endif
+  endfor
+
+  assign member_single_tier = nil
+  assign member_bundle_tier = nil
+  for tier in country_data.member.bronze
+    if tier.qty == 1
+      assign member_single_tier = tier
+    else
+      assign member_bundle_tier = tier
+    endif
+  endfor
+
+  # Kasseprisen er slaaet til, men prisdataen har ingen kasse-tier: saa vises
+  # vinen som enkeltpris. Ellers taeller den manglende kassepris som 0, og
+  # badget lover "Spara <hele prisen>" (fx "Spara 3 419 kr", 'vid 1+ flaskor').
+  if show_volume_price and bundle_tier == nil
+    assign show_volume_price = false
+    assign pricing_mode = 'single'
+    assign show_price_type = pricing_mode | append: '_price_' | append: pricing_variant
+  endif
+
+  # Mangler den nedsatte pris i prisdataen, eller er den ikke lavere end
+  # normalprisen, vises normalprisen — der maa ikke staa et tilbud, som ikke
+  # findes.
+  if on_sale_for_all
+    if show_volume_price
+      assign sale_tier = bundle_tier
+    else
+      assign sale_tier = single_tier
+    endif
+    assign sale_check = sale_tier[sale_field] | plus: 0
+    assign sale_base = sale_tier.price | plus: 0
+    if sale_check <= 0 or sale_check >= sale_base
+      assign on_sale_for_all = false
+      assign sale_field = ''
+      unless show_member_price
+        assign pricing_variant = 'no_offer'
+        assign show_price_type = pricing_mode | append: '_price_' | append: pricing_variant
+      endunless
+    endif
+  endif
+
+  if show_volume_price
+    assign qty_bulk_size = bundle_tier.qty
+  else
+    assign qty_bulk_size = 1
+  endif
+  if qty_bulk_size == blank
+    assign qty_bulk_size = 1
+  endif
+
+  assign single_price = nil
+  assign single_price_before = nil
+  assign single_price_save_amount = nil
+  assign single_price_save_percent = nil
+
+  assign bundle_price = nil
+  assign bundle_price_before = nil
+  assign bundle_price_save_amount = nil
+  assign bundle_price_save_percent = nil
+
+  assign member_price = nil
+  assign member_price_before = nil
+  assign member_price_save_amount = nil
+  assign member_price_save_percent = nil
+  assign member_point = nil
+
+  case show_price_type
+    when 'single_price_no_offer'
+      assign single_price = single_tier.price
+    when 'single_price_offer'
+      assign single_price = single_tier[sale_field]
+      assign single_price_before = single_tier.price
+      assign single_price_save_amount = nil
+      if sale_field == 'offer_price'
+        assign single_price_save_amount = single_tier.offer_save_amount
+      endif
+      if scope == 'plp' or single_price_save_amount == blank
+        assign savings_unit_cents = single_price_before | times: 100 | round
+        assign savings_offer_cents = single_price | times: 100 | round
+        assign single_price_save_amount = savings_unit_cents | minus: savings_offer_cents | times: 1 | divided_by: 100.0
+      endif
+      # Mangler offer_save_percent i prisdataen, regnes den som feltet er
+      # defineret: besparelsen mod enkeltflaskens normalpris.
+      # offer_save_percent gaelder kun offer_price; en kampagnepris regnes ud.
+      assign offer_percent_raw = nil
+      if sale_field == 'offer_price'
+        assign offer_percent_raw = single_tier.offer_save_percent
+      endif
+      if offer_percent_raw == blank and single_tier.price > 0
+        assign offer_percent_raw = single_tier.price | minus: single_price | times: 100.0 | divided_by: single_tier.price
+      endif
+      capture single_price_save_percent
+        render 'round-percent', percent: offer_percent_raw
+      endcapture
+    when 'single_price_memberprice'
+      assign single_price = single_tier.price
+      assign bundle_price = bundle_tier.price
+      assign member_price = member_single_tier.price
+      if on_sale_for_members and member_sale_field != blank
+        assign member_sale_candidate = member_single_tier[member_sale_field] | plus: 0
+        assign member_base_price = member_single_tier.price | plus: 0
+        if member_sale_candidate > 0 and member_sale_candidate < member_base_price
+          assign member_price = member_sale_candidate
+          assign member_price_before = member_single_tier.price
+        endif
+      endif
+      assign member_point = member_single_tier.points | times: qty_bulk_size
+      assign member_price_save_amount = single_price | minus: member_price
+      assign member_price_save_percent_raw = single_price | minus: member_price | times: 100.0 | divided_by: single_price
+      capture member_price_save_percent
+        render 'round-percent', percent: member_price_save_percent_raw
+      endcapture
+    when 'bundle_price_no_offer'
+      assign single_price = single_tier.price
+      assign bundle_price = bundle_tier.price
+      assign bundle_price_save_amount = single_price | minus: bundle_price | times: qty_bulk_size
+    when 'bundle_price_offer'
+      assign single_price = single_tier.price
+      assign bundle_price = bundle_tier[sale_field]
+      assign bundle_price_before = bundle_tier.price
+      assign bundle_price_save_amount = nil
+      if sale_field == 'offer_price'
+        assign bundle_price_save_amount = bundle_tier.offer_save_amount
+      endif
+      if scope == 'plp' or bundle_price_save_amount == blank
+        assign savings_unit_cents = single_price | times: 100 | round
+        assign savings_offer_cents = bundle_price | times: 100 | round
+        assign bundle_price_save_amount = savings_unit_cents | minus: savings_offer_cents | times: qty_bulk_size | divided_by: 100.0
+      endif
+      # Samme fallback som enkeltflasken; maales ogsaa mod enkeltflaskens normalpris.
+      assign offer_percent_raw = nil
+      if sale_field == 'offer_price'
+        assign offer_percent_raw = bundle_tier.offer_save_percent
+      endif
+      if offer_percent_raw == blank and single_tier.price > 0
+        assign offer_percent_raw = single_tier.price | minus: bundle_price | times: 100.0 | divided_by: single_tier.price
+      endif
+      capture bundle_price_save_percent
+        render 'round-percent', percent: offer_percent_raw
+      endcapture
+    when 'bundle_price_memberprice'
+      assign single_price = single_tier.price
+      assign bundle_price = bundle_tier.price
+      assign member_price = member_bundle_tier.price
+      if on_sale_for_members and member_sale_field != blank
+        assign member_sale_candidate = member_bundle_tier[member_sale_field] | plus: 0
+        assign member_base_price = member_bundle_tier.price | plus: 0
+        if member_sale_candidate > 0 and member_sale_candidate < member_base_price
+          assign member_price = member_sale_candidate
+          assign member_price_before = member_bundle_tier.price
+        endif
+      endif
+      assign member_point = member_bundle_tier.points | times: qty_bulk_size
+      assign member_price_save_amount = single_price | minus: member_price | times: qty_bulk_size
+      assign member_price_save_percent_raw = single_price | minus: member_price | times: 100.0 | divided_by: single_price
+      capture member_price_save_percent
+        render 'round-percent', percent: member_price_save_percent_raw
+      endcapture
+  endcase
+
+  assign fallback_price = variant.price | divided_by: 100.0
+  if currency == blank
+    assign currency = cart.currency.iso_code
+  endif
+
+  # Kronevalutaerne skrives "kr" i stedet for valutakoden — paa PLP, PDP og i
+  # soegningen (MakesYouLocal-review: "sek" virker ikke lokalt). Undersnippets
+  # printer currency | downcase, saa det slaar igennem overalt.
+  case currency
+    when 'SEK', 'DKK', 'NOK'
+      assign currency = 'kr'
+  endcase
+  if single_price == blank
+    assign single_price = fallback_price
+  endif
+  if bundle_price == blank
+    assign bundle_price = single_price
+  endif
+  if member_price == blank
+    assign member_price = single_price
+  endif
+-%}
+{% comment %}
+  
+<div class="pdp-price-debug" style="padding:8px;background:#fffbe6;border:1px dashed #b58900;font-family:monospace;font-size:12px;margin-bottom:8px;display:none;grid-template-columns:max-content 1fr;gap:0 16px;">
+  <span>show_price_type:</span><strong>{{ show_price_type }}</strong>
+  <span>show_volume_price:</span><span>{{ show_volume_price }}</span>
+  <span>on_sale_for_all:</span><span>{{ on_sale_for_all }}</span>
+  <span>show_member_price:</span><span>{{ show_member_price }}</span>
+  <hr style="grid-column:1/-1;border:none;border-top:1px solid #b58900;margin:4px 0;width:100%;">
+  <span>qty_bulk_size:</span><span>{{ qty_bulk_size }}</span>
+  <hr style="grid-column:1/-1;border:none;border-top:1px solid #b58900;margin:4px 0;width:100%;">
+  <span>country:</span><span>{{ country_code }} ({{ currency }})</span>
+  <span>single_price:</span><span>{{ single_price }}</span>
+  <span>single_price_before:</span><span>{{ single_price_before }}</span>
+  <span>single_price_save_amount:</span><span>{% render 'format-amount', amount: single_price_save_amount %}</span>
+  <span>single_price_save_percent:</span><span>{{ single_price_save_percent }}</span>
+  <hr style="grid-column:1/-1;border:none;border-top:1px solid #b58900;margin:4px 0;width:100%;">
+  <span>bundle_price:</span><span>{{ bundle_price }}</span>
+  <span>bundle_price_before:</span><span>{{ bundle_price_before }}</span>
+  <span>bundle_price_save_amount:</span><span>{% render 'format-amount', amount: bundle_price_save_amount %}</span>
+  <span>bundle_price_save_percent:</span><span>{{ bundle_price_save_percent }}</span>
+  <hr style="grid-column:1/-1;border:none;border-top:1px solid #b58900;margin:4px 0;width:100%;">
+  <span>member_price:</span><span>{{ member_price }}</span>
+  <span>member_price_before:</span><span>{{ member_price_before }}</span>
+  <span>member_price_save_amount:</span><span>{% render 'format-amount', amount: member_price_save_amount %}</span>
+  <span>member_price_save_percent:</span><span>{{ member_price_save_percent }}</span>
+  <span>member_point:</span><span>{{ member_point }}</span>
+</div>
+
+<script>
+  if (new URLSearchParams(window.location.search).has('debug')) {
+    document.querySelectorAll('.pdp-price-debug').forEach(function (el) {
+      el.style.display = 'grid';
+    });
+  }
+</script>
+{% endcomment %}
+
+
+{%- comment -%}
+  Uden prisdata for det aktive land vises ingen pris overhovedet. Fallbacken til
+  variant.price længere oppe giver 0 på netop de varer, og en 0-pris må ikke ud.
+{%- endcomment -%}
+{%- capture price_available %}{% render 'jkl-price-available', variant: variant, allow_native_bundle: true %}{% endcapture -%}
+{%- assign price_available = price_available | strip -%}
+{%- comment -%}
+  Medlemspris og tilbud vises altid i boks-visningen, uanset om produktet har
+  show_simple_price sat. force_full respekteres fortsat, så produktkort og
+  søgeresultater beholder den kompakte visning.
+{%- endcomment -%}
+{%- comment -%}
+  En smagekasse saelges som kasse, ikke som flaske, saa enhedslabels skifter
+  ord. Samme match som is_bundle i sections/jkl-pdp.liquid: product.type
+  downcased og strippet, saa 'Smagekasse' og ' smagekasse ' fra admin ogsaa
+  taeller.
+
+  Noeglerne afgoeres her og sendes med til undersnippet'erne — render isolerer
+  scope, saa de kan ikke selv naa product. Dermed staar reglen ét sted og
+  gaelder ens paa PDP, produktkort og i soegningen.
+{%- endcomment -%}
+{%- liquid
+  assign price_product_type = product.type | downcase | strip
+  assign is_case = false
+  if price_product_type == 'smagekasse'
+    assign is_case = true
+    assign unit_key = 'jkl.per_case'
+    assign price_unit_key = 'jkl.price_per_case'
+  else
+    assign unit_key = 'jkl.per_bottle'
+    assign price_unit_key = 'jkl.price_per_bottle'
+  endif
+-%}
+{%- assign use_simple_price = product.metafields.custom.show_simple_price.value -%}
+{%- if show_member_price or on_sale_for_all -%}
+  {%- assign use_simple_price = true -%}
+{%- endif -%}
+{%- comment -%}
+  Kun en enkeltflaskepris (ingen kasse) paa PDP'en: den nye visning uden
+  prisbokse — normal, tilbud, kampagne eller medlemspris. Medlemmer faar
+  klubprisen som deres pris; andre ser normalprisen med klubprisen som
+  lokkemiddel. Smagekasser saelges pr. kasse
+  og beholder den gamle visning, da teksten taler om flasker.
+{%- endcomment -%}
+{%- liquid
+  assign use_single_choice = false
+  if scope == 'pdp' and force_full != true and pricing_mode == 'single' and is_case == false
+    assign use_single_choice = true
+  endif
+
+  # Medlemspris vises som et tilbud: klubprisen i stort, normalprisen
+  # overstreget. Ikke-medlemmer faar desuden "JKL Club-pris – bli medlem",
+  # da prisen kraever medlemskab.
+  assign choice_price = single_price
+  assign choice_before = single_price_before
+  assign choice_percent = single_price_save_percent
+  assign choice_join = false
+  if use_single_choice and show_member_price
+    assign member_check = member_price | plus: 0
+    if member_check > 0 and member_check < single_price
+      assign choice_price = member_price
+      assign choice_before = single_price
+      assign choice_percent = member_price_save_percent
+      unless customer_is_member
+        assign choice_join = true
+      endunless
+    endif
+  endif
+-%}
+{%- if price_available == blank -%}
+{%- elsif use_single_choice -%}
+  {%- render 'pdp-price-single-choice',
+    single_price: choice_price,
+    single_price_before: choice_before,
+    save_percent: choice_percent,
+    sale_field: sale_field,
+    is_member_price: show_member_price,
+    member_join: choice_join,
+    return_url: variant.url,
+    currency: currency,
+    unit_key: unit_key
+  -%}
+{%- elsif force_full != true and use_simple_price -%}
+  {%- render 'pdp-price-simple', variant: variant, unit_key: unit_key -%}
+{%- else -%}
+{%- case show_price_type -%}
+  {%- when 'single_price_no_offer' -%}
+    {%- render 'pdp-price-single-no-offer',
+      single_price: single_price,
+      currency: currency,
+      scope: scope,
+      unit_key: unit_key,
+      price_unit_key: price_unit_key,
+      is_case: is_case
+    -%}
+
+  {%- when 'single_price_offer' -%}
+    {%- render 'pdp-price-single-offer',
+      single_price: single_price,
+      single_price_before: single_price_before,
+      single_price_save_amount: single_price_save_amount,
+      single_price_save_percent: single_price_save_percent,
+      currency: currency,
+      scope: scope,
+      unit_key: unit_key,
+      price_unit_key: price_unit_key,
+      is_case: is_case
+    -%}
+
+  {%- when 'single_price_memberprice' -%}
+    {%- render 'pdp-price-single-memberprice',
+      single_price: single_price,
+      member_price: member_price,
+      member_price_save_amount: member_price_save_amount,
+      member_price_save_percent: member_price_save_percent,
+      member_point: member_point,
+      currency: currency,
+      scope: scope,
+      unit_key: unit_key,
+      price_unit_key: price_unit_key,
+      is_case: is_case
+    -%}
+
+  {%- when 'bundle_price_no_offer' -%}
+    {%- render 'pdp-price-bundle-no-offer',
+      single_price: single_price,
+      bundle_price: bundle_price,
+      bundle_price_save_amount: bundle_price_save_amount,
+      qty_bulk_size: qty_bulk_size,
+      currency: currency,
+      scope: scope,
+      unit_key: unit_key,
+      price_unit_key: price_unit_key,
+      is_case: is_case
+    -%}
+
+  {%- when 'bundle_price_offer' -%}
+    {%- render 'pdp-price-bundle-offer',
+      single_price: single_price,
+      bundle_price: bundle_price,
+      bundle_price_before: bundle_price_before,
+      bundle_price_save_amount: bundle_price_save_amount,
+      bundle_price_save_percent: bundle_price_save_percent,
+      qty_bulk_size: qty_bulk_size,
+      currency: currency,
+      scope: scope,
+      unit_key: unit_key,
+      price_unit_key: price_unit_key,
+      is_case: is_case
+    -%}
+
+  {%- when 'bundle_price_memberprice' -%}
+    {%- render 'pdp-price-bundle-memberprice',
+      single_price: single_price,
+      bundle_price: bundle_price,
+      member_price: member_price,
+      member_price_save_amount: member_price_save_amount,
+      member_price_save_percent: member_price_save_percent,
+      member_point: member_point,
+      qty_bulk_size: qty_bulk_size,
+      currency: currency,
+      scope: scope,
+      unit_key: unit_key,
+      price_unit_key: price_unit_key,
+      is_case: is_case
+    -%}
+{%- endcase -%}
+{%- endif -%}
+

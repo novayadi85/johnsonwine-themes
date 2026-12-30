@@ -1,0 +1,107 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- liquid
+  # Teksterne ligger i sprogfilerne under jkl.frontpage.club_*. Mangler et sprog
+  # en tekst, viser Shopify den engelske fra en.default.json.
+  assign info_text = 'jkl.frontpage.club_intro' | t
+  assign link_label = 'jkl.frontpage.club_link_label' | t
+  assign section_title = 'jkl.frontpage.club_title' | t
+  assign benefit_1 = 'jkl.frontpage.club_benefit_1' | t
+  assign benefit_2 = 'jkl.frontpage.club_benefit_2' | t
+  assign benefit_3 = 'jkl.frontpage.club_benefit_3' | t
+-%}
+{%- comment -%}
+  Ét ord i sætningen er et link. I stedet for HTML i sprogfilen bruges samme
+  pladsholder-konvention som jkl.accept_terms: teksten skriver "Join the [link]
+  for free", og selve linkteksten står i sin egen nøgle (club_link_label).
+{%- endcomment -%}
+{%- capture club_anchor -%}
+  {%- if link_label != blank -%}
+    <a href="{{ section.settings.club_link | default: '#' }}">{{ link_label }}</a>
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign info_html = info_text | replace: '[link]', club_anchor | strip -%}
+<section class="club-banner bg-green-coal color-green-gold">
+  <div class="bg-logo">
+    <img src="{{ 'jkl-logo-background.png' | asset_url }}" alt="">
+  </div>
+  <div class="divider-border">
+
+  </div>
+  <div class="content">
+    <div class="section-info">
+      {%- if info_html != blank -%}
+        <div class="info-row">
+          <span class="info-text">{{ info_html }}</span>
+        </div>
+      {%- endif -%}
+      {%- if section_title != blank -%}
+        <h2 class="title">{{ section_title }}</h2>
+      {%- endif -%}
+    </div>
+    <div class="benefits">
+      {%- if benefit_1 != blank -%}
+        <div class="benefit-item">
+          <img src="{{ 'check_jkl.svg' | asset_url }}" alt="✓">
+          <span>{{ benefit_1 }}</span>
+        </div>
+      {%- endif -%}
+      {%- if benefit_2 != blank -%}
+        <div class="benefit-item">
+          <img src="{{ 'check_jkl.svg' | asset_url }}" alt="✓">
+          <span>{{ benefit_2 }}</span>
+        </div>
+      {%- endif -%}
+      {%- if benefit_3 != blank -%}
+        <div class="benefit-item">
+          <img src="{{ 'check_jkl.svg' | asset_url }}" alt="✓">
+          <span>{{ benefit_3 }}</span>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%}
+      Banneret er en teaser på forsiden — selve indmeldelsen sker på
+      medlemssiden. Derfor en knap dertil frem for en formular her, så der kun
+      er ét sted, en tilmelding kan gå galt.
+
+      Linket kommer fra sektionens club_link-indstilling, med jkl-club-siden
+      som fallback, hvis den ikke er sat i temaeditoren.
+    {%- endcomment -%}
+    {%- assign club_url = section.settings.club_link | default: pages['jkl-club'].url | default: '/pages/jkl-club' -%}
+    <a class="club-banner-btn" href="{{ club_url }}">{{ 'jkl.club_banner_btn' | t }}</a>
+
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Club Banner",
+  "tag": "section",
+  "class": "jkl-club-banner-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "url",
+      "id": "club_link",
+      "label": "JKL Club link"
+    },
+    {
+      "type": "paragraph",
+      "content": "Teksterne ligger i temaets sprogfiler under jkl.frontpage. Ret dem under Temaer › … › Rediger standardtemaindhold, og ret oversættelser i Translate & Adapt."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Club Banner"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,21 @@
+{%- comment -%}
+  Thin section wrapper around the cart drawer's line items, so the drawer can be
+  re-rendered server-side after a cart change.
+
+  Fetched two ways, both handled in jkl-cart-drawer.liquid:
+    - as `sections: 'jkl-cart-drawer-items'` in the body of /cart/change.js and
+      /cart/add.js, which returns the markup in the same response as the cart
+      JSON — no extra round trip
+    - as ?section_id=jkl-cart-drawer-items on the current path, for cart changes
+      made by Shopify's own product-form-component
+
+  Holds no markup of its own: jkl-cart-drawer.liquid renders the same snippet on
+  page load, so there is exactly one copy of the item markup.
+{%- endcomment -%}
+{% render 'jkl-cart-drawer-items-list' %}
+
+{% schema %}
+{
+  "name": "JKL Cart Drawer Items"
+}
+{% endschema %}

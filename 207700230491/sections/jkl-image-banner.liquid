@@ -1,0 +1,48 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- comment -%}
+  Samme opslag som header, footer og PDP-banneret bruger, så knappen følger
+  medlemssiden hvis dens handle ændres i Shopify.
+{%- endcomment -%}
+{%- assign club_url = pages['jkl-club'].url | default: '/pages/jkl-club' -%}
+
+<section class="image-banner color-cream">
+  <img class="banner-bg" loading="lazy" decoding="async"
+    src="{{ 'vin-kaelder-1200.webp' | asset_url }}"
+    srcset="{{ 'vin-kaelder-750.webp' | asset_url }} 750w, {{ 'vin-kaelder-1200.webp' | asset_url }} 1200w"
+    sizes="100vw"
+    width="1200" height="800"
+    alt="Wine cellar with barrels">
+  <div class="banner-lines left"></div>
+  <div class="banner-lines right"></div>
+  <div class="banner-content">
+    <h2 class="title ">{{ 'jkl.frontpage.banner_title' | t }}</h2>
+    <div class="banner-bottom">
+      <p class="banner-text">{{ 'jkl.frontpage.banner_text' | t }}</p>
+      <a href="{{ club_url }}" class="btn-banner">{{ 'jkl.frontpage.banner_button' | t }}</a>
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Image Banner",
+  "tag": "section",
+  "class": "jkl-image-banner-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Image Banner"
+    }
+  ]
+}
+{% endschema %}

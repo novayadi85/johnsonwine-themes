@@ -1,0 +1,7 @@
+{%- if market_open -%}
+  {% render 'jkl-january-ids', selection: collection, section_id: section_id, market_open: market_open %}
+{%- else -%}
+  <div class="plp-top"><div class="plp-top-container">
+    <a class="plp-title" href="{{ routes.all_products_collection_url }}">{{ 'jkl.all_wines' | t }}</a>
+  </div></div>
+{%- endif -%}

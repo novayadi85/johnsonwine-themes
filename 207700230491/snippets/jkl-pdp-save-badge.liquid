@@ -1,0 +1,115 @@
+{%- comment -%}
+  SPARA-badget paa PDP'ens producentlinje. Vises kun paa mobil — CSS'en skjuler
+  .pdp-winery-badge fra 769px og op, hvor besparelsen har plads i prisblokken.
+
+  Medlemspris slaar tilbud, samme prioritering som prisblokken selv bruger.
+
+  Tallene skal give det samme som snippets/pdp-price-simple.liquid viser for det
+  samme produkt, saa udregningen herunder spejler dens:
+    - medlemsprocenten maales mod den EFFEKTIVE enkeltflaskepris, altsaa efter
+      et eventuelt tilbud, saa badget aldrig lover mere end kunden reelt sparer
+    - klubprisen har sin egen maengdegraense, saa der vaelges member_bundle_tier
+      naar show_volume_price er sat, ellers member_single_tier
+    - tilbudsprocenten tages fra tier-dataens egen offer_save_percent i stedet
+      for at blive regnet ud igen
+  Rettes den ene, skal den anden med.
+
+  Required: variant
+  Output: <span class="pdp-winery-badge">…</span>, eller intet hvis vinen
+  hverken har medlemspris eller tilbud — eller hvis besparelsen er 0%.
+{%- endcomment -%}
+{%- liquid
+  # Samme afgoerelse som prisblokken — se jkl-pdp-price-config.
+  capture price_flags
+    render 'jkl-pdp-price-config', variant: variant
+  endcapture
+  assign price_flags = price_flags | strip | split: '|'
+  assign show_volume_price = false
+  if price_flags[0] == '1'
+    assign show_volume_price = true
+  endif
+  assign show_member_price = false
+  if price_flags[1] == '1'
+    assign show_member_price = true
+  endif
+  assign sale_field = price_flags[2] | default: ''
+  assign on_sale_for_all = false
+  if sale_field != blank
+    assign on_sale_for_all = true
+  endif
+  assign member_sale_field = price_flags[4] | default: ''
+  assign on_sale_for_members = false
+  if price_flags[6] == '1'
+    assign on_sale_for_members = true
+  endif
+
+  assign prices_data = variant.metafields.custom.prices.value
+  assign country_data = prices_data[localization.country.iso_code]
+
+  assign single_tier = nil
+  for tier in country_data.none_member
+    if tier.qty == 1
+      assign single_tier = tier
+    endif
+  endfor
+
+  assign member_single_tier = nil
+  assign member_bundle_tier = nil
+  for tier in country_data.member.bronze
+    if tier.qty == 1
+      assign member_single_tier = tier
+    else
+      assign member_bundle_tier = tier
+    endif
+  endfor
+
+  if show_volume_price
+    assign member_tier = member_bundle_tier
+  else
+    assign member_tier = member_single_tier
+  endif
+
+  assign single_price = single_tier.price
+  assign sale_single = single_tier[sale_field] | plus: 0
+  if on_sale_for_all and sale_single > 0 and sale_single < single_tier.price
+    assign single_price = single_tier[sale_field]
+  endif
+
+  assign member_display_price = member_tier.price
+  if on_sale_for_members and member_sale_field != blank
+    assign member_sale_candidate = member_tier[member_sale_field] | plus: 0
+    assign member_base_price = member_tier.price | plus: 0
+    if member_sale_candidate > 0 and member_sale_candidate < member_base_price
+      assign member_display_price = member_sale_candidate
+    endif
+  endif
+
+  assign badge_percent = nil
+  assign badge_key = nil
+  if show_member_price and member_display_price and single_price > 0
+    assign member_diff = single_price | minus: member_display_price | times: 100.0
+    assign member_percent_raw = member_diff | divided_by: single_price
+    capture badge_percent
+      render 'round-percent', percent: member_percent_raw
+    endcapture
+    assign badge_key = 'jkl.save_percent'
+  elsif on_sale_for_all and sale_single > 0 and sale_single < single_tier.price
+    # Samme fallback som pdp-price.liquid, naar offer_save_percent mangler
+    # (og altid for kampagnepris, hvor procenten ikke findes i dataen).
+    assign offer_percent_raw = nil
+    if sale_field == 'offer_price'
+      assign offer_percent_raw = single_tier.offer_save_percent
+    endif
+    if offer_percent_raw == blank and single_tier.price > 0
+      assign offer_percent_raw = single_tier.price | minus: sale_single | times: 100.0 | divided_by: single_tier.price
+    endif
+    capture badge_percent
+      render 'round-percent', percent: offer_percent_raw
+    endcapture
+    assign badge_key = 'jkl.on_sale_save_percent'
+  endif
+  assign badge_percent = badge_percent | strip | plus: 0
+-%}
+{%- if badge_key and badge_percent > 0 -%}
+  <span class="pdp-winery-badge"><span class="pdp-save-badge">{{ badge_key | t: percent: badge_percent }}</span></span>
+{%- endif -%}

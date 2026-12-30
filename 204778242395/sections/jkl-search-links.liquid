@@ -1,0 +1,39 @@
+{%- comment -%}
+  Kollektions- og sidetraef til soegesiden, gengivet som de samme piller som
+  kollektionssidens interne links (snippets/jkl-plp-internal-links.liquid).
+
+  Hentes via Section Rendering API paa predictive search-endpointet:
+    {{ routes.predictive_search_url }}?q=TERM&section_id=jkl-search-links&resources[type]=collection,page
+
+  Hvorfor et separat opslag: soegesiden koerer med type=product, fordi Shopify
+  kun udstiller search.filters paa en produktscopet soegning — filterskuffen og
+  sorteringen ville holde op med at virke, hvis collection kom med i type.
+  Liquid kan ikke soege to gange paa samme side, saa det andet opslag hentes af
+  jkl-search.liquid efter sideindlaesning.
+
+  Produkter udelades her: de staar allerede som selve resultatlisten.
+
+  Uden traef udsendes ingenting, saa vaertselementet forbliver tomt og
+  pillerraekken helt udelades — samme opfoersel som jkl-plp-internal-links naar
+  metafeltet er tomt.
+{%- endcomment -%}
+{%- if predictive_search.performed -%}
+  {%- assign search_collections = predictive_search.resources.collections -%}
+  {%- assign search_pages = predictive_search.resources.pages -%}
+  {%- if search_collections.size > 0 or search_pages.size > 0 -%}
+    <div class="plp-links">
+      {%- for search_collection in search_collections -%}
+        <a href="{{ search_collection.url }}" class="plp-link">{{ search_collection.title }}</a>
+      {%- endfor -%}
+      {%- for search_page in search_pages -%}
+        <a href="{{ search_page.url }}" class="plp-link">{{ search_page.title }}</a>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Search Links"
+}
+{% endschema %}

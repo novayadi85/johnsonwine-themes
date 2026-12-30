@@ -1,0 +1,67 @@
+{%- comment -%}
+  Renders the bundle price variant on offer.
+  Required: single_price, bundle_price, bundle_price_before, bundle_price_save_amount,
+            bundle_price_save_percent, qty_bulk_size, currency
+  Optional: scope (class prefix, default 'pdp')
+{%- endcomment -%}
+{%- assign scope = scope | default: 'pdp' -%}
+{%- assign offer_badge_key = 'jkl.on_sale_save_percent' -%}
+{%- if scope == 'plp' -%}
+  {%- assign offer_badge_key = 'jkl.campaign_save_percent' -%}
+{%- endif -%}
+<div class="{{ scope }}-pricing {{ scope }}-pricing--bundle-offer{% if scope == 'plp' %} plp-pricing--offer-v2{% endif %}">
+  <span class="{{ scope }}-save-badge">{{ offer_badge_key | t: percent: bundle_price_save_percent }}</span>
+{%- if scope == 'plp' -%}
+  {%- render 'jkl-plp-offer-price', mode: 'bundle', regular: single_price, before: bundle_price_before, now: bundle_price, save: bundle_price_save_amount, qty: qty_bulk_size, currency: currency -%}
+{%- else %}
+
+  <div class="{{ scope }}-price-section">
+    <div class="{{ scope }}-price-row">
+      <span class="{{ scope }}-price">{% render 'format-amount', amount: bundle_price %}</span>
+      <span class="{{ scope }}-currency">{{ currency | downcase }}</span>
+      {%- unless scope == 'search' -%}
+        <span class="save-badge">{{ 'jkl.save' | t }} {% render 'format-amount', amount: bundle_price_save_amount %}</span>
+      {%- endunless -%}
+    </div>
+    {%- assign search_save_amount = bundle_price_save_amount | plus: 0 -%}
+    {%- if scope == 'search' and search_save_amount > 0 -%}
+      <span class="save-badge">{{ 'jkl.save' | t }} {% render 'format-amount', amount: bundle_price_save_amount %}</span>
+    {%- endif -%}
+    {%- assign search_qty_bulk_size = qty_bulk_size | plus: 0 -%}
+    {%- if scope != 'search' or search_qty_bulk_size > 0 -%}
+      {%- comment -%}
+        Sogekortene er smalle, saa labelen brydes der med et <br>.
+        PDP og PLP har bredde nok til at holde den paa en linje.
+
+        Saettes sammen af per_bottle + at_bulk frem for price_per_bottle_bulk,
+        saa labelen lyder 'Per flaska vid 12+ flaskor' uden 'Pris' foran, og
+        er formuleret praecis som medlemsnoten og standardpriserne. De to
+        noegler findes i alle 31 sprogfiler; _html-varianten kun i to.
+      {%- endcomment -%}
+      <span class="{{ scope }}-club-note{% if scope == 'plp' %} {{ scope }}-member-label{% endif %}">
+        {%- if scope == 'search' -%}
+          {%- capture search_count_line -%}<br> {{ qty_bulk_size }}{%- endcapture -%}
+          {{ 'jkl.per_bottle' | t }} {{ 'jkl.at_bulk' | t: count: '__JKL_SEARCH_QUANTITY__' | replace: '__JKL_SEARCH_QUANTITY__', search_count_line }}
+        {%- elsif scope == 'plp' -%}
+          {%- assign campaign_price_name = 'jkl.campaign_save_percent' | t: percent: 0 | split: ' - ' | first -%}
+          {%- capture campaign_price_bold -%}<strong style="font-weight: 700;">{{ campaign_price_name }}</strong>{%- endcapture -%}
+          {{ 'jkl.campaign_price_bulk' | t: count: qty_bulk_size | replace: campaign_price_name, campaign_price_bold }}
+        {%- else -%}
+          {{ 'jkl.per_bottle' | t }} {{ 'jkl.at_bulk' | t: count: qty_bulk_size }}
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </div>
+
+  <div class="{{ scope }}-member-prices">
+    <div class="{{ scope }}-member-price-row">
+      <span class="{{ scope }}-member-value">{% render 'format-amount', amount: single_price %} {{ currency | downcase }}</span>
+      <span class="{{ scope }}-member-label">{{ unit_key | default: 'jkl.per_bottle' | t }}</span>
+    </div>
+    <div class="{{ scope }}-member-price-row">
+      <span class="{{ scope }}-member-value"{% if scope == 'plp' %} style="text-decoration: line-through;"{% endif %}>{% render 'format-amount', amount: bundle_price_before %} {{ currency | downcase }}</span>
+      <span class="{{ scope }}-member-label">{{ 'jkl.at_bulk' | t: count: qty_bulk_size }}</span>
+    </div>
+  </div>
+{%- endif %}
+</div>

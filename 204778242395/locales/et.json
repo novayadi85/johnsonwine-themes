@@ -1,0 +1,129 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin language editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "jkl": {
+    "cart_shipping_from_html": "alates {{ amount }}",
+    "market_closed": "Siin me veel tellimusi vastu ei võta. Tule peagi tagasi.",
+    "frontpage": {
+      "hero_subtitle": "Suurepärased veinid, hoolikalt valitud.",
+      "hero_title": "Tee hea leid – vaata soodushinnaga veine",
+      "hero_button": "Vaata pakkumist",
+      "hero_sticker": "Pakkumine",
+      "hero_right_subtitle": "Suurepärased veinid, hoolikalt valitud.",
+      "hero_right_description": "Teeme koostööd tootjatega, keda usaldame, ning valime ausaid ja iseloomukaid veine.",
+      "hero_right_button": "Tutvu meie tootjatega",
+      "club_intro": "Liitu tasuta: [link]",
+      "club_link_label": "JKL Club",
+      "club_title": "Liikmehinnad, ostueelisõigus ja hoolikalt valitud veinid.",
+      "club_benefit_1": "Liikmehinnad valitud veinidele",
+      "club_benefit_2": "Eelisõigus piiratud koguses pudelitele ja väikestele partiidele",
+      "club_benefit_3": "Hooajale kohandatud hoolikalt valitud degustatsioonikomplektid",
+      "story_heading": "Meie meeskonnal on kokku üle 60 aasta kogemust rahvusvahelises veinikaubanduses.",
+      "story_1": "JKL Fine Wines on loodud neile, kes soovivad leida tõeliselt head veini, ilma et peaksid ise tuhandeid pudeleid läbi vaatama.",
+      "story_2": "Ettevõtte taga on John Krøigaard-Larsen, kes on veiniga töötanud ligi 30 aastat – eelkõige premium- ja fine wine-veinide ning tootjatega, kelle jaoks kvaliteet, päritolu ja isikupära tähendavad rohkem kui suured sõnad etiketil.",
+      "story_3": "John on varem nullist üles ehitanud suurema veiniettevõtte, mille turustus ulatus nii Taani kui ka Rootsi. Aastaid on töö seisnenud veinide valimises, importimises ja müümises nõudlikele klientidele: Michelini restoranidele, ambitsioonikatele restoranidele, veinibaaridele, erakollektsionääridele ja veinihuvilistele, kes tahavad juua paremini – mitte lihtsalt kallimalt.",
+      "story_4": "Kuid JKL Fine Wines ei ole ainult asutaja lugu. Ettevõtte taga on meeskond, kellel on kokku üle 60 aasta kogemust veinikaubanduses, impordis, turustuses ja logistikas ning reeglites ja protsessides, mida on vaja, et veini saaks müüa ja tarnida turvaliselt ja korrektselt.",
+      "story_5": "Me ei usu, et hea veinipood peaks püüdma müüa kõike. See peaks aitama sul leida õige. Seetõttu loome hoolikalt kureeritud valiku tootjatest ja veinidest, millesse me ise usume – klassikalistest piirkondadest nagu Champagne, Burgundia, Chablis, Loire, Piemonte, Toscana, Montalcino, Rioja ja Ribera del Duero ning paljudest teistest põnevatest veinipiirkondadest.",
+      "story_6": "Mõned tootjad on hästi tuntud. Teised on tagasihoidlikumad nimed – sellised, mida sommeljeed, restoranid ja kogenud veinitundjad sageli hindavad, kuid mida eraisikuna pole alati lihtne leida.",
+      "story_7": "Meie idee on lihtne: pakkuda veinisõpradele ligipääsu samasugustele suhetele, teadmistele, valikule ja hoolele, mis sageli peituvad restoranide veinikaartide ja kollektsionääride keldrite taga – kuid kujul, mis muudab ostlemise lihtsaks, turvaliseks ja inspireerivaks.",
+      "story_button": "Loe meie lugu",
+      "banner_title": "Ligipääs erilistele veinidele",
+      "banner_text": "Liikmena saad ligipääsu eksklusiivsetele veinidele, mida tavaliselt üldmüügis ei pakuta. Need võivad olla ihaldatud veinid piiratud koguses näiteks Burgundiast, Bordeaux'st ja Champagne'ist.",
+      "banner_button": "Hakka liikmeks",
+      "faq_title": "Korduma kippuvad küsimused",
+      "faq_q_1": "Kas veini tellimine Rootsi on seaduslik?",
+      "faq_a_1_html": "Jah. JKL Fine Wines järgib Rootsi seadusi veini kaugmüügi kohta.<br>Registreerime ja maksame nii Rootsi alkoholiaktsiisi kui ka käibemaksu kõigi eraisikutele Rootsis tehtavate tarnete eest.",
+      "faq_q_2": "Kuidas veinid kohale toimetatakse?",
+      "faq_a_2_html": "Veinid toimetavad turvaliselt ja kontrollitud temperatuuril otse sinu ukse taha selleks spetsialiseerunud vedajad.<br>Anname alati ette teada, kui saadetis on teel.",
+      "faq_q_3": "Miks peaksin uudiskirjaga liituma?",
+      "faq_a_3_html": "Tellijana saad esimesena teada, kui poodi saabuvad uued veinid.<br>See kehtib eriti väikeste partiide ja väga piiratud koguses pudelite kohta, mis müüakse kiiresti läbi.",
+      "faq_q_4": "Milliseid veine teie valikus on?",
+      "faq_a_4_html": "Meie valik keskendub Euroopa klassikalistele veinipiirkondadele nagu Burgundia, Bordeaux, Champagne, Rhône, Piemonte ja Toscana ning tootjatele, kellega teeme ise tihedat koostööd.",
+      "faq_q_5": "Kui tihti saate uusi veine?",
+      "faq_a_5_html": "Saame aasta jooksul pidevalt väiksemaid partiisid.<br>Kõige ihaldatumaid veine pakutakse sageli väga piiratud koguses.",
+      "faq_q_6": "Kas ma saan e-kirjadest loobuda?",
+      "faq_a_6_html": "Jah. Saad tellimusest igal ajal loobuda meie kirjades oleva lingi kaudu.",
+      "faq_footer": "Kas sul on veel küsimusi? Kirjuta meile aadressil "
+    },
+    "product_carousel": {
+      "label": "Tänane valik sulle",
+      "title": "Meie valitud – just praegu"
+    },
+    "newsletter_page": {
+      "eyebrow": "Telli meie uudiskiri ja saa",
+      "title": "Erakordsed veinid, hoolikalt sinu jaoks valitud",
+      "text": "Telli meie uudiskiri ja saa varakult ligipääs uutele toodetele, eksklusiivsed pakkumised ja kutsed üritustele.",
+      "carousel_title": "Saa e-kiri, kui meie suurepärased veinid on soodushinnaga",
+      "carousel_text": "Saadame e-kirja, kui valitud veinid saavad kampaaniahinna – sageli väikeste partiidena, mis müüakse kiiresti läbi.",
+      "carousel_signup_heading": "Liitu siin ja ära jää ühestki pakkumisest ilma",
+      "usp_bottle": "Osta alates ühest pudelist",
+      "usp_free_shipping": "Tasuta tarne alates {{ amount }}",
+      "usp_delivery": "Tarne tavaliselt 2 päeva jooksul"
+    },
+    "text_with_form": {
+      "home_secure": {
+        "headline": "Turvaline e-ostlemine kohaletoimetamisega otse ukse taha",
+        "body_html": "<p>E-poest JKL Fine Wines ostes võid end tunda täiesti kindlalt. Järgime kõiki veini Rootsi kaugmüügi reegleid, mis tähendab, et deklareerime ja maksame Rootsi alkoholiaktsiisi ning käibemaksu vastavalt Rootsi seadustele.<br/><br/>Sa ei pea kunagi muretsema keeruliste reeglite ega varjatud tasude pärast – pead vaid valima oma lemmikud. Meie hoolitseme selle eest, et su veinid jõuaksid kohale turvaliselt, hoolikalt ja sujuvalt – otse sinu ukse taha.</p>"
+      },
+      "home_exceptional": {
+        "headline": "Erakordsed veinid Euroopa kirglikumatelt tootjatelt",
+        "body_html": "<p>E-poest JKL Fine Wines leiad hoolikalt valitud kvaliteetveinide valiku mõnest Euroopa põnevaimast veinipiirkonnast.</p><p>Valime veine, millel on selge päritolu, kõrge kvaliteet ja avastamist väärt lugu – tuntud tootjatelt kuni väiksemate veinimõisateni, millel on täiesti oma stiil.</p>"
+      },
+      "faq": {
+        "headline": "KKK"
+      },
+      "newsletter": {
+        "headline": "Uudiskiri"
+      },
+      "newsletter_about": {
+        "headline": "Üle 60 aasta ühist kogemust veinikaubanduses",
+        "body_html": "<p>JKL Fine Winesi taga on John Krøigaard-Larsen, kes on kvaliteetveinidega töötanud ligi 30 aastat, ning meeskond, kellel on üle 60 aasta ühist kogemust veinikaubanduses.</p><p>Valime hoolikalt tootjad ja veinid, millesse me ise usume – tuntud nimedest kuni vähem tuntud pärliteni, mis jõuavad tavaliselt restoranide ja kollektsionääride kätte.</p><p>Kõik tarnitakse turvaliselt ja korrektselt otse sinu ukse taha.</p>",
+        "button": "Loe meie lugu",
+        "signup_heading": "Saa meie uudised ja pakkumised esimesena"
+      }
+    },
+    "home": "Avaleht",
+    "free_shipping_remaining_html": "Osta veel <strong>{{ amount }}</strong> eest ja saad tasuta kohaletoimetamise",
+    "free_shipping_achieved_html": "Sinu tellimus saab <strong>tasuta kohaletoimetamise.</strong>",
+    "coming_soon": {
+      "title": "Avame peagi",
+      "text": "Oled oodatud juba praegu ringi vaatama. Liitu meie uudiskirjaga ja anname teada kohe, kui saad meilt osta.",
+      "success": "Aitäh! Anname teada, kui avame.",
+      "browse": "Vaata edasi",
+      "notify": "Teavita mind avamisest",
+      "bar_label": "Avame müügi peagi",
+      "bar_link": "Teavita mind",
+      "card_button": "Avame peagi – teavita mind"
+    },
+    "tax_included_in_country": "Alkoholiaktsiis ja käibemaks on hinnas – {{ country }}",
+    "nav": {
+      "campaign_price": "Kampaaniahind",
+      "join_benefits": "Hakka liikmeks ja saa eeliseid",
+      "become_member": "Hakka liikmeks"
+    },
+    "footer_operated_by": "E-poodi JKL Fine Wines haldab {{ company }}",
+    "footer_company_reg": "Taani CVR-nr: {{ number }}",
+    "member_teaser": {
+      "button": "Telli uudiskiri",
+      "title": "Uudised ja pakkumised esimesena",
+      "text": "Telli meie uudiskiri ja saa varakult ligipääs uutele toodetele, eksklusiivsed pakkumised ja kutsed üritustele.",
+      "hide": "Peida"
+    },
+    "member_popup_note": "(kui oled juba liige, logi lihtsalt sisse)",
+    "member_join_login": "Hakka liikmeks siin",
+    "member_join_cta": "Klõpsa siin, et klubiga liituda",
+    "member_join_consent": "Nõustun liikmelisuse tingimustega",
+    "member_already": "Oled juba liige ja sul on ligipääs oma eelistele",
+    "close": "Sulge"
+  },
+  "blocks": {
+    "filter": "Filtreeri"
+  }
+}

@@ -1,0 +1,231 @@
+/* === component: Mobile Site Header (≤768px only) === */
+
+/* Hidden by default; only revealed on mobile */
+.mobile-site-header {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Mobile header height — also used by .nav-overlay (jkl-nav-menu.css) to sit below the header */
+  :root {
+    --store-header-h: 115px;
+  }
+
+  /* Hide the desktop chrome on mobile */
+  .jkl-announcement-bar,
+  .site-header {
+    display: none !important;
+  }
+
+  /* Show the mobile-specific header — sticky so it stays visible during scroll */
+  .mobile-site-header {
+    display: block;
+    background-color: var(--color-cream);
+    color: var(--color-green-coal);
+    border-bottom: 1px solid var(--color-stroke-dark-15);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  /* Skjult, mens man scroller ned (JS i jkl-header). */
+  .mobile-site-header.is-hidden {
+    transform: translateY(-100%);
+  }
+
+  /* --- Announcement marquee — collapses on scroll --- */
+  .mobile-announcement {
+    height: 28px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-stroke-dark-15);
+    background-color: var(--color-burgundy);
+    transition: height 0.25s ease, border-bottom-width 0.25s ease;
+  }
+
+  .mobile-site-header.is-scrolled .mobile-announcement {
+    border-bottom-width: 0;
+  }
+
+  .mobile-announcement-track {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    width: max-content;
+    flex-shrink: 0;
+    animation: mobileAnnouncementMarquee 30s linear infinite;
+  }
+
+  .mobile-announcement-line {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding-right: 24px;
+    flex-shrink: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--color-cream);
+  }
+
+  .mobile-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-info .label {
+    font-weight: 500;
+  }
+
+  .mobile-info .value {
+    font-weight: 300;
+  }
+
+  @keyframes mobileAnnouncementMarquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* --- Header main row: hamburger · logo · cart --- */
+  .mobile-header-main {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 12px 16px;
+    height: 64px;
+    background-color: var(--color-background);
+  }
+
+   .mobile-header-main.is-open {
+      background-color: transparent;
+   }
+
+  .mobile-menu-toggle {
+    justify-self: start;
+    width: 24px;
+    height: 24px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-green-coal);
+    position: relative;
+    bottom: 0px;
+  }
+
+  /* Two SVGs inside: 1st = close (X), 2nd = hamburger.
+     Default (menu closed) shows hamburger; .is-open shows X. */
+  .mobile-menu-toggle svg {
+    display: none;
+  }
+
+  .mobile-menu-toggle svg:last-child {
+    display: block;
+  }
+
+  .mobile-menu-toggle.is-open svg:first-child {
+    display: block;
+  }
+
+  .mobile-menu-toggle.is-open svg:last-child {
+    display: none;
+  }
+
+  /* Venstre kolonne: burger + søgning. Spejler .mobile-header-actions, så
+     søgeikonet centreres mellem burgeren og logoet ligesom konto-ikonet. */
+  .mobile-header-start {
+    justify-self: stretch;
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-search-toggle {
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    margin-right: auto;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-green-coal);
+  }
+
+  .mobile-logo {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-logo img {
+    height: 40px;
+    width: auto;
+    display: block;
+  }
+
+  /* Højre kolonne i gridet: konto + kurv. Wrapperen fylder hele kolonnen, som
+     starter lige efter logoet, så kurven kan blive i højre kant mens
+     konto-ikonet centreres i mellemrummet mellem logo og kurv.
+
+     Centreringen laves med auto-margener frem for en fast gap, så den holder
+     ved enhver skærmbredde: konto-ikonet får auto i begge sider, og de to deler
+     den frie plads ligeligt. Det skubber samtidig kurven helt ud til højre kant
+     og lander konto-ikonets midte præcis midtvejs mellem kolonnens start og
+     kurvens venstrekant. */
+  .mobile-header-actions {
+    justify-self: stretch;
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-wishlist {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-wishlist .wishlist-count {
+    top: -6px;
+    right: -8px;
+  }
+
+  .mobile-account {
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    margin-right: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-green-coal);
+    text-decoration: none;
+  }
+
+  .mobile-cart {
+    justify-self: end;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-green-coal);
+    text-decoration: none;
+  }
+
+  /* Søgefeltet i menuen vises kun i søgetilstand. Åbnes menuen med burgeren,
+     er det skjult; søgeikonet i headeren slår søgetilstanden til. */
+  .nav-col-main:not(.is-searching) .nav-search {
+    display: none;
+  }
+}

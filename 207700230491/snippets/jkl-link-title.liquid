@@ -1,0 +1,28 @@
+{%- comment -%}
+  Titlen på et menupunkt på kundens sprog.
+
+  Peger menupunktet på en kollektion, side, vare eller blog, bruges den
+  oversatte titel fra selve objektet. Så skal menuen ikke oversættes for sig:
+  oversættes kollektionen (Translate & Adapt), følger menuen med. Linket til
+  "alle varer" (/collections/all) får temaets egen tekst jkl.all_wines.
+  Alle andre links bruger menupunktets egen titel som før.
+
+  Brug: {%- raw -%}{% render 'jkl-link-title', link: link %}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign link_title = link.title
+  assign link_path = link.url | split: '?' | first
+
+  case link.type
+    when 'collection_link', 'page_link', 'product_link', 'blog_link', 'article_link'
+      if link.object.title != blank and link.object.handle != 'all'
+        assign link_title = link.object.title
+      endif
+  endcase
+
+  if link_path == routes.all_products_collection_url
+    assign link_title = 'jkl.all_wines' | t
+  endif
+
+  echo link_title
+-%}

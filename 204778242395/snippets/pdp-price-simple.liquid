@@ -1,0 +1,323 @@
+{%- comment -%}
+  Renders a simple price selector with up to 3 boxes:
+  - Single (always)
+  - Bundle (if show_volume_price)
+  - Member (if show_member_price)
+
+  Required: variant
+{%- endcomment -%}
+{%- liquid
+  # Samme afgoerelse som pdp-price.liquid — se jkl-pdp-price-config.
+  capture price_flags
+    render 'jkl-pdp-price-config', variant: variant
+  endcapture
+  assign price_flags = price_flags | strip | split: '|'
+  assign show_volume_price = false
+  if price_flags[0] == '1'
+    assign show_volume_price = true
+  endif
+  assign show_member_price = false
+  if price_flags[1] == '1'
+    assign show_member_price = true
+  endif
+  assign sale_field = price_flags[2] | default: ''
+  assign on_sale_for_all = false
+  if sale_field != blank
+    assign on_sale_for_all = true
+  endif
+  assign member_sale_field = price_flags[4] | default: ''
+  assign on_sale_for_members = false
+  if price_flags[6] == '1'
+    assign on_sale_for_members = true
+  endif
+
+  assign prices_data = variant.metafields.custom.prices.value
+  assign country_code = localization.country.iso_code
+  assign country_data = prices_data[country_code]
+  assign currency = country_data.currency
+
+  assign single_tier = nil
+  assign bundle_tier = nil
+  for tier in country_data.none_member
+    if tier.qty == 1
+      assign single_tier = tier
+    else
+      assign bundle_tier = tier
+    endif
+  endfor
+
+  assign member_single_tier = nil
+  assign member_bundle_tier = nil
+  for tier in country_data.member.bronze
+    if tier.qty == 1
+      assign member_single_tier = tier
+    else
+      assign member_bundle_tier = tier
+    endif
+  endfor
+
+  # Ingen kasse-tier i prisdataen: ingen kasseboks (ellers "Spara <hele prisen>").
+  if show_volume_price and bundle_tier == nil
+    assign show_volume_price = false
+  endif
+
+  if show_volume_price
+    assign qty_bulk_size = bundle_tier.qty
+    assign member_tier = member_bundle_tier
+  else
+    assign qty_bulk_size = 1
+    assign member_tier = member_single_tier
+  endif
+
+  assign member_display_price = member_tier.price
+  if on_sale_for_members and member_sale_field != blank
+    assign member_sale_candidate = member_tier[member_sale_field] | plus: 0
+    assign member_base_price = member_tier.price | plus: 0
+    if member_sale_candidate > 0 and member_sale_candidate < member_base_price
+      assign member_display_price = member_sale_candidate
+    endif
+  endif
+
+  comment
+    Klubprisen har sin egen mængdegrænse i prices-json'en (member.bronze[].qty),
+    som ikke nødvendigvis er den samme som bundle-grænsen. Både titlen og
+    radioknappens data-qty skal bruge klubbens eget tal, ellers lover boksen én
+    mængde mens JS'en skifter pris ved en anden.
+  endcomment
+  assign member_qty = member_tier.qty | default: 1
+  capture member_title
+    if member_qty > 1
+      echo 'jkl.club_price_qty' | t: count: member_qty
+    else
+      echo 'jkl.club_price' | t
+    endif
+  endcapture
+
+  comment
+    Ved tilbud er tier.offer_price den nedsatte pris og tier.price før-prisen —
+    samme opdeling som pdp-price.liquid bruger i 'single_price_offer' og
+    'bundle_price_offer'. Boksene viser den effektive pris, og før-prisen sættes
+    kun når der faktisk er et tilbud, så den kan streges ud i markup'en nedenfor.
+  endcomment
+  assign single_price_before = nil
+  assign single_price = single_tier.price
+  assign sale_single = single_tier[sale_field] | plus: 0
+  if on_sale_for_all and sale_single > 0 and sale_single < single_tier.price
+    assign single_price = single_tier[sale_field]
+    assign single_price_before = single_tier.price
+  endif
+
+  assign bundle_price_before = nil
+  assign bundle_price = bundle_tier.price
+  assign sale_bundle = bundle_tier[sale_field] | plus: 0
+  if on_sale_for_all and sale_bundle > 0 and sale_bundle < bundle_tier.price
+    assign bundle_price = bundle_tier[sale_field]
+    assign bundle_price_before = bundle_tier.price
+  endif
+
+  comment
+    Tilbudsprocenten kommer fra tier-dataen, ikke fra en egen udregning, så den
+    matcher tallet den fulde visning viser for det samme produkt.
+  endcomment
+  capture single_save_percent
+    if single_price_before
+      assign single_percent_raw = nil
+      if sale_field == 'offer_price'
+        assign single_percent_raw = single_tier.offer_save_percent
+      endif
+      if single_percent_raw == blank
+        assign single_percent_raw = single_price_before | minus: single_price | times: 100.0 | divided_by: single_price_before
+      endif
+      render 'round-percent', percent: single_percent_raw
+    endif
+  endcapture
+
+  comment
+    Besparelsesprocenterne regnes mod den effektive enkeltflaskepris, så et
+    "SAVE x%" aldrig lover mere end kunden reelt sparer i forhold til den pris
+    single-boksen viser.
+  endcomment
+  capture bundle_save_percent_raw
+    if show_volume_price
+      assign bundle_diff = single_price | minus: bundle_price | times: 100.0
+      echo bundle_diff | divided_by: single_price
+    endif
+  endcapture
+  capture bundle_save_percent
+    render 'round-percent', percent: bundle_save_percent_raw
+  endcapture
+
+  capture member_save_percent_raw
+    if show_member_price
+      assign member_diff = single_price | minus: member_display_price | times: 100.0
+      echo member_diff | divided_by: single_price
+    endif
+  endcapture
+  capture member_save_percent
+    render 'round-percent', percent: member_save_percent_raw
+  endcapture
+-%}
+
+<div class="pdp-price-simple">
+  <label class="pdp-price-simple-option">
+    <input type="radio" name="pdp-price-option" value="single" data-qty="1"{% unless show_volume_price or show_member_price %} checked{% endunless %}>
+    <div class="pdp-price-simple-content">
+      <div class="pdp-price-simple-header">
+        <span class="pdp-price-simple-title">{{ 'jkl.buy_single' | t }}</span>
+        {%- if single_price_before -%}
+          {%- liquid
+            assign savings_unit_cents = single_price_before | times: 100 | round
+            assign savings_offer_cents = single_price | times: 100 | round
+            assign savings_total_cents = savings_unit_cents | minus: savings_offer_cents | times: 1
+          -%}
+          <span class="pdp-price-simple-badges">
+            {%- if single_price_before and savings_total_cents > 0 -%}
+              {%- capture savings_money -%}{% render 'jkl-money', cents: savings_total_cents, currency: currency %}{%- endcapture -%}
+              {%- assign savings_parts = savings_money | split: '&nbsp;' -%}
+              {%- assign savings_number_parts = savings_parts.size | minus: 1 -%}
+              <span class="member-badge" data-pdp-offer-savings>{{ 'jkl.save' | t }} {{ savings_parts | slice: 0, savings_number_parts | join: '&nbsp;' | replace: ',00', '' }}&nbsp;{% case currency %}{% when 'SEK', 'DKK', 'NOK' %}kr{% else %}{{ currency | upcase }}{% endcase %}</span>
+            {%- endif -%}
+            <span class="save-badge">{{ 'jkl.on_sale_save_percent' | t: percent: single_save_percent }}</span>
+          </span>
+        {%- endif -%}
+      </div>
+      {%- comment -%} Før-prisen ligger uden for prisrækken, så den får sin egen linje over tilbudsprisen {%- endcomment -%}
+      {%- if single_price_before -%}
+        <span class="pdp-price-simple-before">
+          <span class="pdp-price-simple-before-label">{{ 'jkl.price_before' | t }}</span>
+          <span class="pdp-price-simple-before-amount">{% render 'format-amount', amount: single_price_before %}</span>
+        </span>
+      {%- endif -%}
+      <div class="pdp-price-simple-price">
+        <span class="pdp-price-simple-amount">{% render 'format-amount', amount: single_price %}</span>
+        <span class="pdp-price-simple-unit">{{ unit_key | default: 'jkl.per_bottle' | t }}</span>
+      </div>
+    </div>
+  </label>
+
+  {%- if show_volume_price -%}
+    <label class="pdp-price-simple-option">
+      <input type="radio" name="pdp-price-option" value="bundle" data-qty="{{ qty_bulk_size }}"{% unless show_member_price %} checked{% endunless %}>
+      <div class="pdp-price-simple-content">
+        <div class="pdp-price-simple-header">
+          <span class="pdp-price-simple-title">
+            {%- if request.locale.iso_code == 'sv' and bundle_price_before and bundle_price < bundle_price_before -%}
+              {{ 'jkl.buy_case_offer' | t: count: qty_bulk_size }}
+            {%- else -%}
+              {{ 'jkl.buy_case' | t: count: qty_bulk_size }}
+            {%- endif -%}
+          </span>
+          {%- liquid
+            assign savings_unit_cents = single_price | times: 100 | round
+            assign savings_offer_cents = bundle_price | times: 100 | round
+            assign savings_total_cents = savings_unit_cents | minus: savings_offer_cents | times: qty_bulk_size
+          -%}
+          <span class="pdp-price-simple-badges">
+            {%- if bundle_price_before and savings_total_cents > 0 -%}
+              {%- capture savings_money -%}{% render 'jkl-money', cents: savings_total_cents, currency: currency %}{%- endcapture -%}
+              {%- assign savings_parts = savings_money | split: '&nbsp;' -%}
+              {%- assign savings_number_parts = savings_parts.size | minus: 1 -%}
+              <span class="member-badge" data-pdp-offer-savings>{{ 'jkl.save' | t }} {{ savings_parts | slice: 0, savings_number_parts | join: '&nbsp;' | replace: ',00', '' }}&nbsp;{% case currency %}{% when 'SEK', 'DKK', 'NOK' %}kr{% else %}{{ currency | upcase }}{% endcase %}</span>
+            {%- endif -%}
+            <span class="save-badge">{{ 'jkl.save_percent' | t: percent: bundle_save_percent }}</span>
+          </span>
+        </div>
+        {%- if bundle_price_before -%}
+          <span class="pdp-price-simple-before">
+            <span class="pdp-price-simple-before-label">{{ 'jkl.price_before' | t }}</span>
+            <span class="pdp-price-simple-before-amount">{% render 'format-amount', amount: bundle_price_before %}</span>
+          </span>
+        {%- endif -%}
+        <div class="pdp-price-simple-price">
+          <span class="pdp-price-simple-amount">{% render 'format-amount', amount: bundle_price %}</span>
+          <span class="pdp-price-simple-unit">{{ unit_key | default: 'jkl.per_bottle' | t }}</span>
+        </div>
+      </div>
+    </label>
+  {%- endif -%}
+
+  {%- if show_member_price -%}
+    <label class="pdp-price-simple-option">
+      <input type="radio" name="pdp-price-option" value="member" data-qty="{{ member_qty }}" checked>
+      <div class="pdp-price-simple-content">
+        <div class="pdp-price-simple-header">
+          <span class="pdp-price-simple-title">{{ member_title }}</span>
+          {%- comment -%}
+            Begge maerker samles i én wrapper, saa headerens space-between
+            stadig holder titlen til venstre og maerkerne til hoejre.
+            badge_member_price er samme noegle som medlems-badget paa PDP'ens
+            top og paa produktkortet, saa ordlyden foelges ad.
+          {%- endcomment -%}
+          <span class="pdp-price-simple-badges">
+            <span class="member-badge">{{ 'jkl.badge_member_price' | t }}</span>
+            <span class="save-badge">{{ 'jkl.save_percent' | t: percent: member_save_percent }}</span>
+          </span>
+        </div>
+        <div class="pdp-price-simple-price">
+        <span class="pdp-price-simple-amount">{% render 'format-amount', amount: member_display_price %}</span>
+          <span class="pdp-price-simple-unit">{{ unit_key | default: 'jkl.per_bottle' | t }}</span>
+        </div>
+      </div>
+    </label>
+  {%- endif -%}
+</div>
+
+<script>
+  (function () {
+    if (window.__pdpQtyBoxSyncInit) return;
+    window.__pdpQtyBoxSyncInit = true;
+
+    // Select the BEST price the quantity qualifies for. Among the options
+    // whose threshold (data-qty) is <= the quantity, pick the cheapest by rank
+    // (member/club > bundle > single). Below the bundle threshold only "single"
+    // qualifies; at/above it the club price (best) wins.
+    // Elements are queried at event time (document delegation) because this
+    // snippet renders before the quantity field exists in the DOM.
+    var PRICE_RANK = { single: 1, bundle: 2, member: 3 };
+
+    function selectForQty() {
+      var qtyInput = document.querySelector('.pdp-qty-value');
+      var radios = document.querySelectorAll('input[name="pdp-price-option"]');
+      if (!qtyInput || !radios.length) return;
+
+      var qty = parseInt(qtyInput.value, 10) || 1;
+      var best = null;
+      var bestRank = -1;
+      radios.forEach(function (r) {
+        var rq = parseInt(r.getAttribute('data-qty'), 10) || 1;
+        if (qty < rq) return;
+        var rank = PRICE_RANK[r.value] || 0;
+        if (rank > bestRank) {
+          bestRank = rank;
+          best = r;
+        }
+      });
+      if (best && !best.checked) best.checked = true;
+    }
+
+    // Typing in the quantity field.
+    document.addEventListener('input', function (e) {
+      if (e.target.classList && e.target.classList.contains('pdp-qty-value')) selectForQty();
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target.classList && e.target.classList.contains('pdp-qty-value')) selectForQty();
+    });
+
+    // The +/- buttons set the value via inline onclick (no event fired), so
+    // re-check after their click has run (bubble phase = after inline handler).
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.pdp-qty-btn')) selectForQty();
+    });
+
+    // Clicking a price box → set the quantity to that box's threshold.
+    // Setting .value via JS doesn't fire input/change, so this won't loop back
+    // into selectForQty (which would otherwise override the chosen box).
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || t.name !== 'pdp-price-option') return;
+      var qtyInput = document.querySelector('.pdp-qty-value');
+      var q = parseInt(t.getAttribute('data-qty'), 10);
+      if (qtyInput && q) qtyInput.value = q;
+    });
+  })();
+</script>

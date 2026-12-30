@@ -1,0 +1,54 @@
+{%- comment -%}
+  Compact horizontal result card for the live search overlay — laid out to the
+  Figma spec (node 1:2006, 440×103): image (30px @ left 24), info block @ left 78
+  (width 362) with vendor (Helvetica 12) + title (Helvetica Medium 14), and a
+  price column (Gascogne 24). Price uses the same pricing logic as the PDP.
+{%- endcomment -%}
+{%- comment -%}
+  Bruges af baade desktop- og mobilsoegningen. Matcher soegningen en varianters
+  varenummer (search_terms), vises og linkes den aargang i stedet for standarden.
+{%- endcomment -%}
+{%- assign variant = product.selected_or_first_available_variant -%}
+{%- assign card_url = product.url -%}
+{%- if search_terms != blank -%}
+  {%- for product_variant in product.variants -%}
+    {%- assign variant_sku = product_variant.sku | default: '' | downcase -%}
+    {%- if variant_sku != blank and variant_sku contains search_terms -%}
+      {%- assign variant = product_variant -%}
+      {%- assign card_url = product_variant.url -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- assign winery = product.metafields.custom.vendor.value.name | default: product.vendor -%}
+{%- comment -%} Uden billede vises temaets dummy-flaske, ligesom paa produktkortet. {%- endcomment -%}
+{%- assign card_image = variant.image | default: product.featured_image -%}
+<a href="{{ card_url }}" class="jkl-search-card">
+  <span class="jkl-search-card__img">
+    {%- if card_image != blank -%}
+      <img
+        src="{{ card_image | image_url: width: 90 }}"
+        alt="{{ product.title | escape }}"
+        loading="lazy">
+    {%- else -%}
+      <img src="{{ 'no-pic.png' | asset_url }}" alt="{{ product.title | escape }}" loading="lazy">
+    {%- endif -%}
+  </span>
+  <span class="jkl-search-card__info">
+    <span class="jkl-search-card__text">
+      {%- comment -%} Tilbudsmaerket staar over producentnavnet. {%- endcomment -%}
+      {%- capture search_price_flags %}{% render 'jkl-pdp-price-config', variant: variant %}{% endcapture -%}
+      {%- assign search_price_flags = search_price_flags | strip | split: '|' -%}
+      {%- if search_price_flags[2] != blank -%}
+        <span class="badge on-sale jkl-search-card__badge">{{ 'content.product_badge_sale' | t }}</span>
+      {%- endif -%}
+      {%- if winery != blank -%}
+        <span class="jkl-search-card__winery">{{ winery }}</span>
+      {%- endif -%}
+      <span class="jkl-search-card__title">{% render 'jkl-wine-title', title: product.title, vintage: variant.option1 %}</span>
+    </span>
+    <span class="jkl-search-card__price">
+      {% render 'pdp-price', product: product, variant: variant, scope: 'search', force_full: true %}
+    </span>
+  </span>
+</a>

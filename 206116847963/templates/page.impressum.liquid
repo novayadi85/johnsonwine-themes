@@ -1,0 +1,8 @@
+{% if request.host == 'jklfinewines.de' or request.host == 'www.jklfinewines.de' %}
+  <article lang="de" class="page-width-content rte" style="max-width: 46rem; margin: 0 auto; padding: 3rem var(--page-gutter, 20px) 5rem; overflow-wrap: anywhere;">
+    <h1 class="h2">{{ page.title | escape }}</h1>
+    {{ page.content }}
+  </article>
+{% else %}
+  <p class="page-width-content"><a href="https://jklfinewines.de/pages/impressum" hreflang="de">JKL Fine Wines Deutschland · Impressum</a></p>
+{% endif %}

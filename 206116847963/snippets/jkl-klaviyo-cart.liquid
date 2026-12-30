@@ -1,0 +1,63 @@
+{%- comment -%}
+  JKL: sender hele kurven til Klaviyo som hændelsen "JKL Kurv" og sidevisninger
+  som "Viewed Product" og "Viewed Collection", "JKL Checkout Started" ved
+  klik til kassen, og "JKL Added to Cart" for hver
+  vare, der lægges i kurven (assets/jkl-klaviyo-cart.js).
+  Slås til ved at udfylde Tema › Indstillinger › JKL: Klaviyo-kurv.
+  Kører ikke i tema-editoren.
+{%- endcomment -%}
+{%- assign jkl_klaviyo_key = settings.jkl_klaviyo_public_key | strip -%}
+{%- if jkl_klaviyo_key != blank and request.design_mode == false -%}
+  {%- capture jkl_cart_signature -%}
+    {%- for item in cart.items -%}
+      {{- item.variant_id }}:{{ item.quantity -}}
+      {%- unless forloop.last %},{% endunless -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- capture jkl_klaviyo_view -%}
+    {%- if template.name == 'product' and product -%}
+      {%- assign jkl_variant = product.selected_or_first_available_variant -%}
+      {%- comment -%} Samme pris som PDP'en viser (tilbud, medlemspris, kassepris, land). {%- endcomment -%}
+      {%- capture jkl_price_data -%}{%- render 'pdp-price', variant: jkl_variant, output: 'data' -%}{%- endcapture -%}
+      {%- assign jkl_price_data = jkl_price_data | strip -%}
+      {
+        "type": "product",
+        "productId": {{ product.id | json }},
+        "variantId": {{ jkl_variant.id | json }},
+        "sku": {{ jkl_variant.sku | json }},
+        "name": {{ product.title | json }},
+        "brand": {{ product.vendor | json }},
+        "productType": {{ product.type | json }},
+        "price": {% if jkl_price_data != blank %}{{ jkl_price_data }}{% else %}null{% endif %},
+        "image": {% if product.featured_image %}{{ product.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+        "url": {{ product.url | json }},
+        "categories": {{ product.collections | map: 'title' | json }}
+      }
+    {%- elsif template.name == 'collection' and collection and template.suffix != 'wishlist' -%}
+      {
+        "type": "collection",
+        "collectionId": {{ collection.id | json }},
+        "name": {{ collection.title | json }},
+        "handle": {{ collection.handle | json }},
+        "url": {{ collection.url | json }}
+      }
+    {%- else -%}
+      null
+    {%- endif -%}
+  {%- endcapture -%}
+  <script type="application/json" id="jkl-klaviyo-cart-config">
+    {
+      "publicKey": {{ jkl_klaviyo_key | json }},
+      "metricName": "JKL Kurv",
+      "root": {{ routes.root_url | json }},
+      "country": {{ localization.country.iso_code | json }},
+      "currency": {{ cart.currency.iso_code | json }},
+      "email": {% if customer and customer.email != blank %}{{ customer.email | json }}{% else %}null{% endif %},
+      "cartSignature": {{ jkl_cart_signature | strip | json }},
+      "cartTotal": {{ cart.total_price | json }},
+      "template": {{ template.name | json }},
+      "view": {{ jkl_klaviyo_view | strip }}
+    }
+  </script>
+  <script src="{{ 'jkl-klaviyo-cart.js' | asset_url }}" defer></script>
+{%- endif -%}

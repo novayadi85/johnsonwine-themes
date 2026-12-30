@@ -1,0 +1,221 @@
+<!doctype html>
+<html
+  {% if request.design_mode %}
+    class="shopify-design-mode"
+  {% endif %}
+  lang="{{ request.locale.iso_code }}"
+>
+  <head>
+    {%- comment -%}
+      meta-tags renderes foerst, saa <meta charset> og <title> bliver de to
+      allerfoerste tags i dokumentet. Tegnsaettet skal ligge inden for de foerste
+      1024 bytes, ellers kan browseren naa at gaette forkert og genparse hovedet,
+      og titlen laeses tidligt af baade browserfanen og crawlere.
+
+      Favicon og render-blockeren nedenfor stod foer her og skubbede begge dele
+      nedad. De virker uaendret et par tags senere — favicon er rent kosmetisk,
+      og rel="expect" skal blot vaere i <head>, ikke paa en bestemt plads.
+    {%- endcomment -%}
+    {%- render 'meta-tags' -%}
+    {%- comment -%}
+      Skjules for Google, når "Vis på Google" er slået fra i landets post i
+      metaobjektet Markets i admin (se snippets/jkl-market).
+    {%- endcomment -%}
+    {%- capture jkl_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+    {%- assign jkl_market = jkl_market | strip | split: '|' -%}
+    {%- comment -%}
+      Metaobjekt-sider (fx Meta-annoncernes vine, templates/metaobject/meta_ad)
+      er kun til produktbåndet og skal heller ikke på Google.
+    {%- endcomment -%}
+    {%- if jkl_market[5] != '1' or request.page_type == 'metaobject' -%}
+      <meta name="robots" content="noindex, follow">
+    {%- endif -%}
+
+
+    {%- if request.page_type == 'index' -%}
+      {% comment %} Keep this URL in sync with the main image in jkl-hero.liquid. {% endcomment %}
+      <link
+        rel="preload"
+        as="image"
+        href="{{ 'vin-i-glas-720.webp' | asset_url }}"
+        fetchpriority="high"
+      >
+    {%- endif -%}
+
+    {%- if settings.favicon != blank -%}
+      <link
+        rel="icon"
+        type="image/png"
+        href="{{ settings.favicon | image_url: width: 32, height: 32 }}"
+      >
+    {%- endif -%}
+
+    {% # theme-check-disable RemoteAsset %}
+    {% comment %} This a way to wait for main content to load when navigating to a new page so that the view transitions can work consistently {% endcomment %}
+    {% if settings.transition_to_main_product or settings.page_transition_enabled %}
+      <link
+        rel="expect"
+        href="#MainContent"
+        blocking="render"
+        id="view-transition-render-blocker"
+      >
+    {% endif %}
+    {%- render 'stylesheets' -%}
+    {%- render 'fonts' -%}
+    {%- render 'scripts' -%}
+    {%- render 'theme-styles-variables' -%}
+    {%- render 'color-schemes' -%}
+
+    {% if request.design_mode %}
+      {%- render 'theme-editor' -%}
+    {% endif %}
+
+    {{ content_for_header }}
+    {% # theme-check-enable RemoteAsset %}
+
+    {%- render 'seo-schema' -%}
+  </head>
+
+  <body class="page-width-{{ settings.page_width }} card-hover-effect-{{ settings.card_hover_effect }}">
+    {% comment %}
+      Debug: viser aktivt sprog øverst på siden. Fjern kommentaren for at slå til igen.
+      <div style="background:#000;color:#fff;padding:6px 12px;font-size:12px;text-align:center;">
+        Aktivt sprog: {{ request.locale.iso_code }} ({{ request.locale.endonym_name }})
+      </div>
+    {% endcomment %}
+    <div id="header-group">
+      {% sections 'header-group' %}
+    </div>
+
+    <script>
+      // Inline header height and menu style calculations to prevent layout shift
+      // Note: Updates in calculateHeaderGroupHeight(), updateTransparentHeaderOffset() and setHeaderMenuStyle() utilities.js should be kept in sync with this function
+      (function setHeaderHeighCustomProperties() {
+        /*
+         * Header calculation functions for maintaining CSS variables
+         * Mimic calculateHeaderGroupHeight() in utilities.js
+         */
+        const header = document.querySelector('header-component');
+        const headerGroup = document.querySelector('#header-group');
+        const hasHeaderSection = headerGroup?.querySelector('.header-section');
+
+        if (!header || !headerGroup) return;
+
+        const headerTopRow = header.querySelector('.header__row--top');
+        const headerHeight = header.offsetHeight;
+
+        // Calculate the total height of the header group
+        let headerGroupHeight = 0;
+        const children = headerGroup.children;
+        for (let i = 0; i < children.length; i++) {
+          const element = children[i];
+          if (element === header || !(element instanceof HTMLElement)) continue;
+          headerGroupHeight += element.offsetHeight;
+        }
+
+        // Check for transparent header special case
+        if (header.hasAttribute('transparent') && header.parentElement?.nextElementSibling) {
+          headerGroupHeight += headerHeight;
+        }
+
+        // Set CSS variables
+        document.body.style.setProperty('--header-height', `${headerHeight}px`);
+        document.body.style.setProperty('--header-group-height', `${headerGroupHeight}px`);
+
+        if (headerTopRow) {
+          window.requestAnimationFrame(function () {
+            document.body.style.setProperty('--top-row-height', `${headerTopRow.offsetHeight}px`);
+          });
+        }
+
+        /**
+         * Updates CSS custom properties for transparent header offset calculation
+         * Mimic updateTransparentHeaderOffset() in utilities.js
+         */
+
+        if (!hasHeaderSection || !header?.hasAttribute('transparent')) {
+          document.body.style.setProperty('--transparent-header-offset-boolean', '0');
+          return;
+        }
+
+        const hasImmediateSection = hasHeaderSection.nextElementSibling?.classList.contains('shopify-section');
+
+        const shouldApplyOffset = !hasImmediateSection ? '1' : '0';
+        document.body.style.setProperty('--transparent-header-offset-boolean', shouldApplyOffset);
+      })();
+
+      (function setHeaderMenuStyle() {
+        const headerComponent = document.querySelector('#header-component');
+        if (headerComponent) {
+          const isTouchDevice = 'ontouchstart' in window && navigator.maxTouchPoints > 0;
+          const overflowList = headerComponent?.querySelector('overflow-list');
+          const hasReachedMinimum = overflowList && overflowList.hasAttribute('minimum-reached');
+          headerComponent.dataset.menuStyle = isTouchDevice || hasReachedMinimum ? 'drawer' : 'menu';
+        }
+      })();
+    </script>
+
+    <main
+      id="MainContent"
+      class="content-for-layout"
+      role="main"
+      data-page-transition-enabled="{{ settings.page_transition_enabled }}"
+      data-product-transition="{{ settings.transition_to_main_product }}"
+      data-template="{{ template }}"
+    >
+      {{ content_for_layout }}
+    </main>
+
+    <footer>
+      {% sections 'footer-group' %}
+    </footer>
+
+    {% render 'jkl-cart-drawer' %}
+    {% comment %} The JKL homepage uses its own search drawer. Keep Horizon search on other templates. {% endcomment %}
+    {% unless request.page_type == 'index' %}
+      {% render 'search-modal' %}
+    {% endunless %}
+
+    {% if settings.quick_add or settings.mobile_quick_add %}
+      {% comment %} JKL cards add directly to cart. Load Horizon's modal only when the page renders its quick-add component. {% endcomment %}
+      {% if content_for_layout contains '<quick-add-component' %}
+        {% render 'quick-add-modal' %}
+      {% endif %}
+    {% endif %}
+
+    {%- comment -%}
+      "Vi åbner snart"-modal, når landet ikke er åbent for salg (Markets ›
+      Åben for salg). jkl_market er slået op i <head> ovenfor.
+    {%- endcomment -%}
+    {%- if jkl_market[0] == '1' and jkl_market[1] != '1' -%}
+      {% render 'jkl-coming-soon-modal' %}
+    {%- endif -%}
+
+    {%- comment -%}
+      Nyhedsbrevsknap i bunden (Tema › Indstillinger › JKL: Nyhedsbrevsknap).
+      Ikke for kunder, der allerede får nyhedsbrevet, ikke i lukkede lande
+      og ikke på nyhedsbrevssiden.
+    {%- endcomment -%}
+    {%- liquid
+      assign show_member_teaser = settings.jkl_member_teaser
+      if customer and customer.accepts_marketing
+        assign show_member_teaser = false
+      endif
+      if jkl_market[1] != '1'
+        assign show_member_teaser = false
+      endif
+      if template.suffix == 'nyhedsbrev'
+        assign show_member_teaser = false
+      endif
+    -%}
+    {%- if show_member_teaser -%}
+      {% render 'jkl-member-teaser' %}
+    {%- endif -%}
+
+    {%- comment -%} Hele kurven til Klaviyo (Tema › Indstillinger › JKL: Klaviyo-kurv). {%- endcomment -%}
+    {% render 'jkl-klaviyo-cart' %}
+
+    {%- comment -%} Husker besøg fra Facebook/Instagram til tilmeldingsformularens signup-meta-tag. {%- endcomment -%}
+    <script src="{{ 'jkl-signup-source.js' | asset_url }}" defer></script>
+  </body>
+</html>

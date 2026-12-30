@@ -1,0 +1,168 @@
+{%- comment -%}
+  Række af guldcirkler med en flaske i hver — én pr. kategori. Cirklen er
+  guld-stickeren fra Shopify Files (sticker_gold-coal.webp), samme familie som
+  tilbudsstickeren (sticker_teracotta-egg.webp). Hver blok er en
+  kollektion; klik fører til den. Flasken er blokkens eget billede, eller ellers
+  billedet af den første vin på lager i kollektionen (samme billede som på
+  vinkortene, hvor flaskerne er fritlagte). Smagekasser springes over.
+{%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' and section.blocks.size > 0 -%}
+<section class="jkl-bottle-circles">
+  <ul class="jkl-bottle-circles__list" role="list">
+    {%- for block in section.blocks -%}
+      {%- assign bc_collection = block.settings.collection -%}
+      {%- comment -%} Et eget link (fx en Black Friday-side) går forud for kollektionen. {%- endcomment -%}
+      {%- assign bc_url = block.settings.link | default: bc_collection.url -%}
+      {%- if bc_url == blank -%}{%- continue -%}{%- endif -%}
+      {%- assign bc_symbol = block.settings.symbol | strip -%}
+      {%- liquid
+        # Flasken: blokkens eget billede, ellers den valgte vin, ellers den
+        # første vin på lager i kollektionen. Har blokken et tegn (fx %),
+        # vises tegnet i stedet for en flaske.
+        assign bc_image = block.settings.image
+        if bc_image == blank and block.settings.product != blank
+          assign bc_image = block.settings.product.featured_image
+        endif
+        if bc_image == blank and bc_symbol == blank and bc_collection != blank
+          for p in bc_collection.products limit: 20
+            assign bc_type = p.type | downcase | strip
+            if p.available and p.featured_image != blank and bc_type != 'smagekasse'
+              assign bc_image = p.featured_image
+              break
+            endif
+          endfor
+        endif
+        # Navnet: eget navn i blokken, ellers kategoriens navn fra sprogfilerne
+        # (jkl.bottle_circles.*), ellers kollektionens titel.
+        assign bc_label = block.settings.label
+        if bc_label == blank and block.settings.name != 'collection'
+          assign bc_name_key = 'jkl.bottle_circles.' | append: block.settings.name
+          assign bc_label = bc_name_key | t
+        endif
+        if bc_label == blank
+          assign bc_label = bc_collection.title
+        endif
+        # Stickeren: guld som standard, den terrakotta-farvede tilbudssticker
+        # eller den himmelblå (fx Black Friday).
+        assign bc_sticker = 'sticker_gold-coal.webp'
+        if block.settings.sticker == 'teracotta'
+          assign bc_sticker = 'sticker_teracotta-egg.webp'
+        elsif block.settings.sticker == 'sky'
+          assign bc_sticker = 'sticker_sky-burgundy.webp'
+        endif
+      -%}
+      <li class="jkl-bottle-circles__item" {{ block.shopify_attributes }}>
+        <a class="jkl-bottle-circles__link" href="{{ bc_url }}">
+          <span class="jkl-bottle-circles__circle" aria-hidden="true" style="background-image: url('{{ bc_sticker | file_url }}');"></span>
+          {%- if bc_symbol != blank and bc_image == blank -%}
+            <span class="jkl-bottle-circles__symbol jkl-bottle-circles__symbol--{{ block.settings.sticker }}" aria-hidden="true">{{ bc_symbol | escape }}</span>
+          {%- elsif bc_image != blank -%}
+            {{ bc_image | image_url: height: 340 | image_tag: class: 'jkl-bottle-circles__bottle', height: 170, loading: 'lazy', alt: '' }}
+          {%- endif -%}
+          <span class="{% if section.settings.show_labels %}jkl-bottle-circles__label{% if block.settings.name == 'offer' or block.settings.sticker != 'gold' %} jkl-bottle-circles__label--offer{% endif %}{% else %}visually-hidden{% endif %}">{{ bc_label }}</span>
+        </a>
+      </li>
+    {%- endfor -%}
+  </ul>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Flasker i cirkler",
+  "tag": "section",
+  "class": "jkl-bottle-circles-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_labels",
+      "label": "Vis navne under cirklerne",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "category",
+      "name": "Kategori",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Kollektion"
+        },
+        {
+          "type": "select",
+          "id": "name",
+          "label": "Navn",
+          "default": "collection",
+          "options": [
+            { "value": "collection", "label": "Kollektionens titel" },
+            { "value": "red", "label": "Rødvin" },
+            { "value": "white", "label": "Hvidvin" },
+            { "value": "rose", "label": "Rosé" },
+            { "value": "sparkling", "label": "Bobler" },
+            { "value": "champagne", "label": "Champagne" },
+            { "value": "bourgogne", "label": "Bourgogne" },
+            { "value": "bordeaux", "label": "Bordeaux" },
+            { "value": "offer", "label": "Tilbud" }
+          ],
+          "info": "Oversættes automatisk (sprogfilerne under jkl.bottle_circles)."
+        },
+        {
+          "type": "select",
+          "id": "sticker",
+          "label": "Sticker",
+          "default": "gold",
+          "options": [
+            { "value": "gold", "label": "Guld" },
+            { "value": "teracotta", "label": "Terrakotta (tilbud)" },
+            { "value": "sky", "label": "Himmelblå (fx Black Friday)" }
+          ]
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Eget link (valgfrit)",
+          "info": "Går forud for kollektionen, fx en Black Friday-side."
+        },
+        {
+          "type": "text",
+          "id": "symbol",
+          "label": "Tegn i cirklen i stedet for flaske (valgfrit)",
+          "info": "Fx %. Vises kun, når blokken ikke har et eget flaskebillede."
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Vis flasken fra denne vin (valgfri)",
+          "info": "Tomt felt = den første vin på lager i kollektionen."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Eget flaskebillede (valgfrit)",
+          "info": "Fritlagt flaske fra Filer. Går forud for vinen ovenfor."
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Eget navn (valgfrit)",
+          "info": "Overskriver navnet ovenfor. Bemærk: oversættes ikke automatisk."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Flasker i cirkler"
+    }
+  ]
+}
+{% endschema %}

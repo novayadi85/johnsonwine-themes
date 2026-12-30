@@ -1,0 +1,50 @@
+{%- comment -%}
+  Fragtindikator i toppen af kurven: "Køb for X mere og få gratis fragt" med en
+  bjælke, der fyldes op, og "Du har opnået gratis fragt" når grænsen er nået.
+
+  Vises i hvert marked, hvor der er sat en graense i Shopify admin (feltet
+  "Gratis fragt fra" i metaobjektet Markets, se jkl-shipping-threshold).
+  Graensen sammenlignes med cart.total_price, ligesom fragtlinjen.
+
+  Draweren opdaterer den uden genindlæsning: updateCartTotals() i
+  jkl-cart-drawer læser data-threshold og de to tekstskabeloner herfra.
+
+  Usage: {% render 'jkl-free-shipping-bar' %}
+{%- endcomment -%}
+{%- capture fs_from -%}{% render 'jkl-shipping-threshold' %}{%- endcapture -%}
+{%- assign fs_from = fs_from | strip | plus: 0 -%}
+{%- if fs_from > 0 -%}
+    {%- liquid
+      assign fs_left = fs_from | minus: cart.total_price | at_least: 0
+      assign fs_pct = cart.total_price | times: 100 | divided_by: fs_from | at_most: 100 | at_least: 0
+      capture fs_amount
+        render 'jkl-money', cents: fs_left, trim_zero_decimals: true
+      endcapture
+      assign fs_amount = fs_amount | strip
+      assign fs_remaining_tpl = 'jkl.free_shipping_remaining_html' | t: amount: '__AMOUNT__'
+      assign fs_achieved = 'jkl.free_shipping_achieved_html' | t
+    -%}
+    <div
+      class="jkl-free-shipping{% if fs_left == 0 %} is-achieved{% endif %}"
+      data-jkl-free-shipping
+      data-threshold="{{ fs_from }}"
+      data-remaining-template="{{ fs_remaining_tpl | escape }}"
+      data-achieved-template="{{ fs_achieved | escape }}"
+    >
+      <p class="jkl-free-shipping__text" role="status">
+        <span class="jkl-free-shipping__check" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="jkl-free-shipping__message">
+          {%- if fs_left > 0 -%}
+            {{- fs_remaining_tpl | replace: '__AMOUNT__', fs_amount -}}
+          {%- else -%}
+            {{- fs_achieved -}}
+          {%- endif -%}
+        </span>
+      </p>
+      <div class="jkl-free-shipping__track" aria-hidden="true">
+        <div class="jkl-free-shipping__fill" style="width: {{ fs_pct }}%;"></div>
+      </div>
+    </div>
+{%- endif -%}

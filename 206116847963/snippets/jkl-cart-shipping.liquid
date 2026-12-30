@@ -1,0 +1,49 @@
+{%- comment -%}
+  Fragtlinjen i kurven og skuffekurven. Udskriver én linje, adskilt af |:
+
+    kendt|fragt|basis|fri_fra
+
+    kendt    1 når temaet kender en fragtpris for kunden, ellers 0
+             (så står der "beregnes i kassen")
+    fragt    fragten for den nuværende kurv i øre/cent (0 = gratis)
+    basis    billigste fragtpris før fri fragt — bruges af JS, når kurven ændres
+    fri_fra  grænsen for fri fragt i øre/cent, 0 = ingen fri fragt
+
+  Prisen kommer fra metaobjektet "Markets" (jkl-market): "Billigste fragtpris",
+  eller "Billigste fragtpris - medlemmer" for medlemmer (kundetag bronze, samme
+  regel som medlemspriserne). Det er den billigste levering, kassen kan vælge,
+  så kurven skriver "fra".
+
+  Uden post i Markets (eller uden fragtpris i posten) kender temaet ingen
+  fragt, og kurven skriver "beregnes i kassen".
+
+  Brug:
+    {%- raw -%}{%- capture ship -%}{%- render 'jkl-cart-shipping' -%}{%- endcapture -%}
+    {%- assign ship = ship | strip | split: '|' -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  capture market
+    render 'jkl-market'
+  endcapture
+  assign market = market | strip | split: '|'
+
+  assign known = '0'
+  assign base = 0
+  assign free_from = 0
+
+  if market[0] == '1' and market[3] != blank
+    assign known = '1'
+    assign base = market[3] | plus: 0
+    if customer and customer.tags contains 'bronze' and market[4] != blank
+      assign base = market[4] | plus: 0
+    endif
+    assign free_from = market[2] | default: 0 | plus: 0
+  endif
+
+  assign cents = base
+  if free_from > 0 and cart.total_price >= free_from
+    assign cents = 0
+  endif
+
+  echo known | append: '|' | append: cents | append: '|' | append: base | append: '|' | append: free_from
+-%}

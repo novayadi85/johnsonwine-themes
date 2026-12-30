@@ -1,0 +1,353 @@
+{%- comment -%} Renders one card per variant. `variant` is passed in from the PLP;
+  falls back to the first available variant if rendered without one. {%- endcomment -%}
+{%- assign variant = variant | default: product.selected_or_first_available_variant -%}
+{%- assign winery = product.metafields.custom.vendor.value.name -%}
+{%- assign winery_link = product.metafields.custom.vendor.value.vendor_collection.value.url -%}
+{%- assign vintage = variant.metafields.custom.vintage.value | default: variant.metafields.custom.vintage -%}
+{%- comment -%} Samme kilde som PDP-brødkrummen, se sections/jkl-pdp.liquid {%- endcomment -%}
+{%- assign region = product.metafields.custom.region.value.h1 | default: product.metafields.custom.region.value.name -%}
+
+{%- comment -%}
+  Flaskestørrelsen i korttitlen. Uden den får to kort for samme vin i forskellig
+  størrelse identiske titler på en kollektionsside — samme problem som
+  årgangsknapperne på PDP'en allerede løser.
+
+  Logikken er kopieret derfra (jkl-pdp.liquid, volume_label): 150 cl hedder
+  Magnum, standardflasken på 75 cl nævnes ikke, og alt derimellem vises med sin
+  rå størrelse gennem jkl-volume, som normaliserer enheden.
+
+  Bemærk at PDP-overskriften bruger en snævrere variant af samme logik og kun
+  skriver Magnum. Kortet skal kunne skelne størrelser fra hinanden i en liste,
+  overskriften står alene på sin egen side — derfor de to niveauer.
+
+  .value med metafeltet som fallback: custom.volume er gemt uensartet, nogle
+  produkter har den som typed metafelt, andre som ren tekst.
+{%- endcomment -%}
+{%- assign card_volume = product.metafields.custom.volume.value | default: product.metafields.custom.volume -%}
+{%- assign card_volume_cl = card_volume | plus: 0 -%}
+{%- capture bottle_size_label -%}
+  {%- if card_volume_cl == 150 -%}
+    Magnum
+  {%- elsif card_volume_cl > 0 and card_volume_cl != 75 -%}
+    {%- render 'jkl-volume', value: card_volume -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign bottle_size_label = bottle_size_label | strip -%}
+
+{%- comment -%}
+  Kortet renderes mange gange på samme side, så formularens id skal være unikt —
+  ellers er HTML'en ugyldig, og et fremtidigt getElementById() rammer det første
+  kort i stedet for det rigtige. section_id skiller sektionerne fra hinanden,
+  variant.id skiller kortene inden for en sektion, og card_index dækker det
+  tilfælde, hvor samme variant vises to gange i samme sektion.
+
+  Bemærk: id'et SKAL bygges som en variabel. Skriver man
+  id: 'jkl-product-form-{{ variant.id }}' direkte i form-tagget, evaluerer Liquid
+  ikke {{ }} inde i strengen — så får alle kort det samme bogstavelige id.
+
+  Parametre (valgfrie, sendes fra sektionen):
+    section_id - section.id
+    card_index - forloop.index
+{%- endcomment -%}
+{%- liquid
+  assign product_form_id = 'jkl-product-form'
+  if section_id != blank
+    assign product_form_id = product_form_id | append: '-' | append: section_id
+  endif
+  assign product_form_id = product_form_id | append: '-' | append: variant.id
+  if card_index != blank
+    assign product_form_id = product_form_id | append: '-' | append: card_index
+  endif
+-%}
+
+{%- comment -%} Uden prisdata for det aktive land vises hverken pris eller købsknap. {%- endcomment -%}
+{%- capture price_available %}{% render 'jkl-price-available', variant: variant %}{% endcapture -%}
+{%- assign price_available = price_available | strip -%}
+
+{%- comment -%}
+  Reviews — samme kilde som PDP'en: produktets eget felt custom.reviews.
+  shop.metaobjects.reviews.values giver kun de foerste 50 af 300+ reviews.
+{%- endcomment -%}
+{%- liquid
+  # Listen ligger paa varianten (aargangen) eller paa produktet — variant foerst.
+  assign card_review_variant = variant | default: product.selected_or_first_available_variant
+  assign matching_reviews = card_review_variant.metafields.custom.reviews.value
+  if matching_reviews == blank
+    assign matching_reviews = product.metafields.custom.reviews.value
+  endif
+  # Feltets vaerdi er en liste-drop, ikke et rigtigt array — slice/concat i
+  # sorteringen nedenfor kraever et array, saa den kopieres over i et.
+  assign empty_reviews = '' | split: ','
+  if matching_reviews == blank
+    assign matching_reviews = empty_reviews
+  else
+    assign matching_reviews = matching_reviews | concat: empty_reviews
+  endif
+
+  # Supplement: aeldre reviews, der kun peger paa vinen (wsi_object) og ikke
+  # staar i feltet, findes stadig via den gamle soegning (begraenset til Shopifys
+  # foerste 50 reviews). Dubletter fjernes i sorteringen nedenfor.
+  assign legacy_wsi_handle = product.metafields.custom.wsi.value.system.handle
+  assign legacy_seed = blank
+  if legacy_wsi_handle != blank
+    for review in shop.metaobjects.reviews.values
+      if review.wsi_object.value.system.handle == legacy_wsi_handle
+        assign legacy_seed = review
+        break
+      endif
+    endfor
+  endif
+  if legacy_seed != blank
+    assign legacy_reviews = shop.metaobjects.reviews.values | where: 'wsi_object', legacy_seed.wsi_object
+    assign matching_reviews = matching_reviews | concat: legacy_reviews
+  endif
+
+  # Bedste anmeldelse altid foerst. sort: 'reviewscore' sorterer som tekst
+  # ("100" < "99") og blander skalaer, saa der bygges en noegle pr. review:
+  # normaliseret score (100-skala) med faste cifre + position + handle. Noeglerne
+  # sorteres faldende, og listen bygges op igen i den raekkefoelge. Samme handle
+  # medtages kun een gang (feltet og den gamle soegning kan give det samme review).
+  assign review_sort_keys = ''
+  for review in matching_reviews
+    assign sort_score = review.reviewscore.value | default: review.reviewscore | plus: 0
+    assign sort_type = review.reviewtype.value | default: review.reviewtype | default: 'Points (value 0 to 100)' | handleize
+    if sort_type contains 'star'
+      assign sort_score = sort_score | times: 100.0 | divided_by: 6
+    elsif sort_type contains '20'
+      assign sort_score = sort_score | times: 5
+    endif
+    assign sort_num = sort_score | times: 10 | round | plus: 100000
+    assign sort_pos = 999 | minus: forloop.index0 | plus: 1000
+    assign review_sort_keys = review_sort_keys | append: sort_num | append: '|' | append: sort_pos | append: '|' | append: forloop.index0 | append: '|' | append: review.system.handle | append: ','
+  endfor
+  assign review_sort_keys = review_sort_keys | split: ',' | sort | reverse
+  assign sorted_reviews = '' | split: ','
+  assign seen_review_handles = ','
+  for sort_key in review_sort_keys
+    assign sort_parts = sort_key | split: '|'
+    assign sort_handle_key = ',' | append: sort_parts[3] | append: ','
+    unless seen_review_handles contains sort_handle_key
+      assign sort_index = sort_parts[2] | plus: 0
+      assign sort_one = matching_reviews | slice: sort_index, 1
+      assign sorted_reviews = sorted_reviews | concat: sort_one
+      assign seen_review_handles = seen_review_handles | append: sort_parts[3] | append: ','
+    endunless
+  endfor
+  assign matching_reviews = sorted_reviews
+-%}
+{%- comment -%}
+  Kortet viser de to højeste bedømmelser. Scoren normaliseres til en 100-skala først,
+  så stjerne- og 20-punktsanmeldelser kan sammenlignes med point-anmeldelser.
+{%- endcomment -%}
+{%- assign top_review = blank -%}
+{%- assign top_review_score = 0 -%}
+{%- assign second_review = blank -%}
+{%- assign second_review_score = 0 -%}
+{%- comment -%}
+  Kortet viser kun anmeldelser af kortets egen aargang (eller uden aargang / 0 =
+  non-vintage) — samme regel som toppen af produktsiden.
+{%- endcomment -%}
+{%- assign card_vintage = vintage | append: '' | strip -%}
+{%- for review in matching_reviews -%}
+  {%- assign card_review_vintage = review.vintage | append: '' | strip -%}
+  {%- if card_review_vintage != blank and card_review_vintage != '0' and card_review_vintage != card_vintage -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- assign review_score = review.reviewscore.value | default: review.reviewscore | plus: 0 -%}
+  {%- assign review_type = review.reviewtype.value | default: review.reviewtype | default: 'Points (value 0 to 100)' -%}
+  {%- assign review_type_handle = review_type | handleize -%}
+  {%- if review_type_handle contains 'star' -%}
+    {%- assign normalized_review_score = review_score | times: 100 | divided_by: 6 -%}
+  {%- elsif review_type_handle contains '20' -%}
+    {%- assign normalized_review_score = review_score | times: 5 -%}
+  {%- else -%}
+    {%- assign normalized_review_score = review_score -%}
+  {%- endif -%}
+  {%- if top_review == blank or normalized_review_score > top_review_score -%}
+    {%- assign second_review = top_review -%}
+    {%- assign second_review_score = top_review_score -%}
+    {%- assign top_review = review -%}
+    {%- assign top_review_score = normalized_review_score -%}
+  {%- elsif second_review == blank or normalized_review_score > second_review_score -%}
+    {%- assign second_review = review -%}
+    {%- assign second_review_score = normalized_review_score -%}
+  {%- endif -%}
+{%- endfor -%}
+<article
+  class="product-card"
+  data-wishlist-card
+  data-product-id="{{ product.id }}"
+  data-variant-id="{{ variant.id }}"
+>
+  {%- capture card_price_flags %}{% render 'jkl-pdp-price-config', variant: variant %}{% endcapture -%}
+  {%- assign card_price_flags = card_price_flags | strip | split: '|' -%}
+  {%- if card_price_flags[1] == '1' -%}
+    <div class="member-banner-bar"></div>
+  {%- endif -%}
+  <a
+    href="#"
+    class="wishlist-icon"
+    aria-label="Wishlist"
+    aria-pressed="false"
+    role="button"
+    data-wishlist-toggle
+    data-product-id="{{ product.id }}"
+    data-variant-id="{{ variant.id }}"
+  >
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="1.5" fill="none"></path>
+    </svg>
+  </a>
+  {%- comment -%}
+    Smagekasser fotograferes som en kasse, ikke som en flaske, saa motivet skal
+    sidde anderledes i billedfeltet. Samme match som is_bundle i
+    sections/jkl-pdp.liquid: product.type downcased og strippet.
+  {%- endcomment -%}
+  {%- assign card_type_key = product.type | downcase | strip -%}
+  {%- assign card_is_bundle = false -%}
+  {%- if card_type_key == 'smagekasse' -%}
+    {%- assign card_is_bundle = true -%}
+  {%- endif -%}
+  {%- capture card_image_modifier %}{% if card_is_bundle %} product-image--bundle{% endif %}{% endcapture -%}
+  {%- assign card_image = variant.image | default: product.featured_image -%}
+  <a href="{{ product.url }}?variant={{ variant.id }}" class="image-container">
+    <div class="bottle-shadow"></div>
+    {%- if card_image != blank -%}
+      
+      {% assign image_height = 335 %}
+      {% assign image_width = card_image.aspect_ratio | times: image_height | round %}
+      
+      <img class="product-image{{ card_image_modifier }}" src="{{ card_image | image_url: height: 335 }}" alt="{{ card_image.alt | default: product.title | escape }}" height="{{ image_height }}" width="{{ image_width }}" loading="lazy">
+    {%- else -%}
+      <img class="product-image product-image--placeholder{{ card_image_modifier }}" src="{{ 'no-pic.png' | asset_url }}" alt="{{ product.title | escape }}" loading="lazy">
+    {%- endif -%}
+  </a>
+  {%- if collection_card -%}
+    {%- comment -%} Tilbud vinder over den almindelige sticker; der er kun plads til én. {%- endcomment -%}
+    {%- capture offer_sticker -%}{% render 'jkl-product-sticker-offer', variant: variant %}{%- endcapture -%}
+  {%- endif -%}
+  {%- if collection_card and offer_sticker != blank -%}
+    {{ offer_sticker }}
+  {%- elsif collection_card -%}
+    {%- assign sticker_label = variant.metafields.custom.product_sticker.value | default: variant.metafields.custom.sticker.value | default: product.metafields.custom.product_sticker.value | default: product.metafields.custom.sticker.value | default: 'Best seller' -%}
+    {%- assign sticker_type = variant.metafields.custom.product_sticker_type.value | default: variant.metafields.custom.sticker_type.value | default: product.metafields.custom.product_sticker_type.value | default: product.metafields.custom.sticker_type.value | default: sticker_label -%}
+    {%- assign sticker_type_handle = sticker_type | handleize -%}
+    {%- if sticker_type_handle == 'best-seller' or sticker_type_handle == 'bestseller' -%}
+      {% render 'jkl-product-sticker-best-seller' %}
+    {%- else -%}
+      {% render 'jkl-product-sticker-other', label: sticker_label %}
+    {%- endif -%}
+  {%- endif -%}
+  <div class="card-meta"><div class="badges">
+    {%- comment -%}
+      Samme custom.price_config som styrer .member-banner nedenfor og pdp-price.liquid.
+      Modsat prisblokken, hvor medlemspris slår tilbud, kan begge badges vises her.
+    {%- endcomment -%}
+    {%- if card_price_flags[1] == '1' -%}
+      <span class="badge member">{{ 'jkl.badge_member_price' | t }}</span>
+    {%- endif -%}
+    {%- if card_price_flags[2] != blank or card_price_flags[4] != blank -%}
+      <span class="badge on-sale">{{ 'content.product_badge_sale' | t }}</span>
+    {%- endif -%}
+    {%- comment -%}
+      top_review_score er normaliseret til en 100-skala ovenfor, så stjerne- og
+      20-punktsanmeldelser tæller med på lige fod med point-anmeldelser.
+    {%- endcomment -%}
+    {%- if top_review_score >= 94 -%}
+      <span class="badge">{{ 'jkl.badge_top_rated' | t }}</span>
+    {%- endif -%}
+    {%- if region != blank -%}
+      <span class="badge">{{ region }}</span>
+    {%- endif -%}
+  </div>
+  <div class="ratings">
+    {% render 'jkl-product-rating', review: top_review, product: product, variant: variant %}
+    {%- comment -%}
+      Uden vagt ville snippet'en falde tilbage på produktets egne rating-metafelter
+      og gentage den første bedømmelse, når vinen kun har én anmeldelse.
+    {%- endcomment -%}
+    {%- if second_review != blank -%}
+      {% render 'jkl-product-rating', review: second_review %}
+    {%- endif -%}
+  </div>
+  </div>
+  {%- if card_price_flags[1] == '1' -%}
+    <div class="member-banner">{% for i in (1..5) %}{{ 'jkl.badge_member_price' | t }}{% unless forloop.last %} - {% endunless %}{% endfor %}</div>
+  {%- endif -%}
+  <div class="card-divider"></div>
+  <div class="card-bottom">
+    <div class="product-info">
+      {%- comment -%}
+        .winery-badge staar tom i markup — sektionernes script flytter kortets
+        .plp-save-badge herind fra prisblokken, saa den lander paa linje med
+        producenten i stedet for nede ved prisen.
+      {%- endcomment -%}
+      <div class="winery">
+        <div class="winery-name">
+          {%- if winery_link != blank -%}
+            <a href="{{ winery_link }}">{{ winery | default: product.vendor }}</a>
+          {%- else -%}
+            {{ winery | default: product.vendor }}
+          {%- endif -%}
+        </div>
+        <div class="winery-badge"></div>
+      </div>
+      <a href="{{ product.url }}?variant={{ variant.id }}" class="wine-name-link"><p class="wine-name">{% render 'jkl-wine-title', title: product.title, vintage: variant.option1, suffix: bottle_size_label %}</p></a>
+      {%- assign collection_text = product.metafields.custom.collection_text | default: variant.metafields.custom.collection_text -%}
+      {%- comment -%} Metafeltet kan indeholde rich text. Et <p> inde i <p> brækker
+        kortets layout, så alle tags fjernes. Afsnit og <br> bliver til mellemrum,
+        så ord ikke klæber sammen når tags forsvinder. {%- endcomment -%}
+      {%- assign collection_text = collection_text | replace: '</p>', ' ' | replace: '<br>', ' ' | replace: '<br/>', ' ' | replace: '<br />', ' ' | strip_html | strip_newlines | strip -%}
+      {%- if collection_text != blank -%}
+        <p class="wine-description">{{ collection_text }}</p>
+      {%- endif -%}
+    </div>
+    <div class="price-section">
+      {%- comment -%} Same price block as the PDP, always the full (non-simple)
+        version. scope: 'plp' renders clean plp-* classes (no pdp traces). {%- endcomment -%}
+      {% render 'pdp-price', product: product, variant: variant, scope: 'plp', force_full: true %}
+      {%- comment -%} Uden prisdata for det aktive land udelades hele købsblokken. Det
+        samme gælder, når markedet ikke er åbent for salg (Markets › Åben for salg).
+        Listen kan give market_open med, så opslaget sker én gang pr. sektion og
+        ikke pr. kort; ellers slår kortet selv op. {%- endcomment -%}
+      {%- if market_open == nil -%}
+        {%- capture card_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+        {%- assign card_market = card_market | strip | split: '|' -%}
+        {%- assign market_open = false -%}
+        {%- if card_market[1] == '1' -%}{%- assign market_open = true -%}{%- endif -%}
+      {%- endif -%}
+      {%- if price_available != blank and market_open -%}
+        {%- comment -%} Samme antal skal vises i selectoren og sendes med formularen,
+          så kortet ikke lover ét tal og lægger et andet i kurven. {%- endcomment -%}
+        {%- capture qty_bulk -%}{% render 'qty-bulk-size', variant: variant %}{%- endcapture -%}
+        {%- assign qty_bulk = qty_bulk | strip -%}
+        <div class="actions">
+
+          {%- comment -%}
+            Antallet staar to steder: det synlige tal her og det skjulte input i
+            formularen nedenfor. jkl-card-quantity.js holder dem i sync — vaelgeren
+            kan ikke ligge inde i formularen, fordi knapperne saa ville submitte den.
+          {%- endcomment -%}
+          <div class="quantity-selector" data-card-quantity>
+            <button type="button" class="qty-step" data-qty-step="-1" aria-label="{{ 'accessibility.decrease_quantity' | t }}">-</button>
+            <span class="qty-value" data-qty-value>{{ qty_bulk }}</span>
+            <button type="button" class="qty-step" data-qty-step="1" aria-label="{{ 'accessibility.increase_quantity' | t }}">+</button>
+          </div>
+          {%- form 'product', product, id: product_form_id -%}
+            <input type="hidden" name="id" value="{{ variant.id }}">
+            <input type="hidden" name="quantity" value="{{ qty_bulk }}" min="1" class="pdp-qty-value">
+            <button type="submit" class="btn-add-to-basket"{% unless product.available %} disabled{% endunless %}>
+              {%- if product.available -%}{{ 'actions.add_to_cart' | t }} {%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}
+            </button>
+          {%- endform -%}
+        </div>
+      {%- elsif market_open == false -%}
+        {%- comment -%} Landet er ikke åbent for salg: knappen åbner "Vi åbner
+          snart"-modalen (jkl-coming-soon-modal) i stedet for at lægge i kurv. {%- endcomment -%}
+        <div class="actions">
+          <button type="button" class="btn-add-to-basket jkl-soon-buy-btn" data-jkl-soon-open>{{ 'jkl.coming_soon.card_button' | t }}</button>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</article>

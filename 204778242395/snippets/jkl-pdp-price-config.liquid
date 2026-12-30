@@ -1,0 +1,92 @@
+{%- comment -%}
+  Resolves the PDP pricing configuration for the active country.
+
+  Output: "V|M|S|C|MS|A|B"
+    V  = 1 when volume pricing is enabled
+    M  = 1 when a member price should be shown
+    S  = general sale field: offer_price, event_price, or blank
+    C  = 1 when the current customer is a bronze member
+    MS = member sale field: offer_price, event_price, or blank
+    A  = 1 when the general sale applies to all customers
+    B  = 1 when a member sale is enabled
+
+  custom.price_config is the only source. A flag or market that is absent counts
+  as false: the app drops flags that are false and markets without any true flag.
+
+  `on_sale_for_all` activates the regular offer price; `event_price` activates
+  the campaign price directly. A sale only counts when custom.prices has that
+  price for the active tier and it is lower than the normal price. Otherwise S /
+  MS stay blank, so badges, stickers and price blocks all agree that the wine is
+  not on sale.
+{%- endcomment -%}
+{%- liquid
+  assign config = variant.metafields.custom.price_config.value[localization.country.iso_code]
+  assign flag_volume = false
+  assign flag_member = false
+  assign general_sale_field = ''
+  assign member_sale_field = ''
+  assign sale_for_all = false
+  assign sale_for_members = false
+  assign customer_is_member = false
+
+  if customer and customer.tags contains 'bronze'
+    assign customer_is_member = true
+  endif
+
+  assign flag_volume = config.show_volume_price | default: false
+  assign flag_member = config.show_member_price | default: false
+
+  if config.event_price == true
+    assign configured_sale_field = 'event_price'
+  else
+    assign configured_sale_field = 'offer_price'
+  endif
+
+  if config.on_sale_for_all == true or config.on_sale_for_members == true or config.event_price == true
+    assign country_prices = variant.metafields.custom.prices.value[localization.country.iso_code]
+    assign single_tier = nil
+    assign bundle_tier = nil
+    for tier in country_prices.none_member
+      if tier.qty == 1
+        assign single_tier = tier
+      else
+        assign bundle_tier = tier
+      endif
+    endfor
+    assign member_single_tier = nil
+    assign member_bundle_tier = nil
+    for tier in country_prices.member.bronze
+      if tier.qty == 1
+        assign member_single_tier = tier
+      else
+        assign member_bundle_tier = tier
+      endif
+    endfor
+    if flag_volume == true and bundle_tier
+      assign sale_tier = bundle_tier
+      assign member_tier = member_bundle_tier
+    else
+      assign sale_tier = single_tier
+      assign member_tier = member_single_tier
+    endif
+  endif
+
+  if config.on_sale_for_all == true or config.event_price == true
+    assign sale_check = sale_tier[configured_sale_field] | plus: 0
+    assign sale_base = sale_tier.price | plus: 0
+    if sale_check > 0 and sale_check < sale_base
+      assign general_sale_field = configured_sale_field
+      assign sale_for_all = true
+    endif
+  endif
+
+  if config.on_sale_for_members == true and flag_member == true
+    assign member_check = member_tier[configured_sale_field] | plus: 0
+    assign member_base = member_tier.price | plus: 0
+    if member_check > 0 and member_check < member_base
+      assign member_sale_field = configured_sale_field
+      assign sale_for_members = true
+    endif
+  endif
+-%}
+{%- if flag_volume == true %}1{% else %}0{% endif -%}|{%- if flag_member == true %}1{% else %}0{% endif -%}|{{ general_sale_field | strip -}}|{%- if customer_is_member %}1{% else %}0{% endif -%}|{{ member_sale_field | strip -}}|{%- if sale_for_all %}1{% else %}0{% endif -%}|{%- if sale_for_members %}1{% else %}0{% endif -%}

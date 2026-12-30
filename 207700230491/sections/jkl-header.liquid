@@ -1,0 +1,1399 @@
+{% comment %} Hide the closed search before external styles load, without a visibility delay. {% endcomment %}
+<style>
+  #jklSearchOverlay[aria-hidden="true"] {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: none !important;
+  }
+</style>
+
+{% comment %}
+{{ 'jkl-base.css' | asset_url | stylesheet_tag }}  
+{% endcomment %}
+
+{% comment %} Keep header, menu and search styles available before markup paints on every page. {% endcomment %}
+<style data-jkl-inline-css="jkl-nav-menu.css">{{ 'jkl-nav-menu.css' | inline_asset_content }}</style>
+<style data-jkl-inline-css="jkl-app-menu.css">{{ 'jkl-app-menu.css' | inline_asset_content }}</style>
+<style data-jkl-inline-css="jkl-mobile-header.css">{{ 'jkl-mobile-header.css' | inline_asset_content }}</style>
+<style data-jkl-inline-css="jkl-search.css">{{ 'jkl-search.css' | inline_asset_content }}</style>
+<script src="{{ 'cart-drawer-global.js' | asset_url }}" defer></script>
+<script src="{{ 'jkl-app-menu.js' | asset_url }}" defer></script>
+
+<!-- === Mobile Site Header (≤768px only) === -->
+{%- capture fs_cents -%}{% render 'jkl-shipping-threshold' %}{%- endcapture -%}
+{%- assign fs_cents = fs_cents | strip | plus: 0 -%}
+{%- comment -%}
+  jkl-money bruger &nbsp; som tusindtalsseparator. Oversaettelsesfiltret escaper
+  indsatte variabler, saa entiteten ville blive vist raa — derfor almindeligt
+  mellemrum her. Bjaelken har white-space: nowrap, saa den braekker alligevel ikke.
+{%- endcomment -%}
+{%- capture fs_threshold -%}{% render 'jkl-money', cents: fs_cents %}{%- endcapture -%}
+{%- assign fs_threshold = fs_threshold | strip | replace: '&nbsp;', ' ' | replace: ',00', '' -%}
+{%- comment -%} pages[...].url giver den sprogpraefiksede sti, fx /en-se/pages/... {%- endcomment -%}
+{%- assign club_url = pages['jkl-club'].url | default: '/pages/jkl-club' -%}
+{%- assign header_wishlist_url = collections['mine-farvoritter'].url | default: section.settings.wishlist_link | default: '/collections/mine-farvoritter' -%}
+{%- comment -%}
+  Er landet ikke åbent for salg (Markets › Åben for salg), erstattes
+  leveringsteksten af "Vi åbner snart for salg", som åbner modalen
+  (jkl-coming-soon-modal, renderet fra layout/theme.liquid).
+{%- endcomment -%}
+{%- capture header_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+{%- assign header_market = header_market | strip | split: '|' -%}
+{%- assign header_closed = false -%}
+{%- if header_market[0] == '1' and header_market[1] != '1' -%}{%- assign header_closed = true -%}{%- endif -%}
+{%- capture mobile_announcement_groups -%}
+  {%- if header_closed -%}
+  <button type="button" class="mobile-info mobile-info--link jkl-soon-trigger" data-jkl-soon-open>
+    <span class="label">{{ 'jkl.coming_soon.bar_label' | t }}</span>
+    <span class="value">{{ 'jkl.coming_soon.bar_link' | t }}</span>
+  </button>
+  {%- else -%}
+  <div class="mobile-info">
+    <span class="label">{{ 'jkl.fast_delivery' | t }}</span>
+    <span class="value">{{ 'jkl.fast_delivery_desc' | t }}</span>
+  </div>
+  {%- endif -%}
+  <a class="mobile-info mobile-info--link" href="{{ club_url }}">
+    <span class="label">JKL Club</span>
+    <span class="value">{{ 'jkl.free_membership' | t }}</span>
+  </a>
+{%- endcapture -%}
+
+<div class="mobile-site-header" id="mobileSiteHeader">
+  <div class="mobile-announcement">
+    <div class="mobile-announcement-track">
+      <div class="mobile-announcement-line">{{ mobile_announcement_groups }}</div>
+      <div class="mobile-announcement-line" aria-hidden="true">{{ mobile_announcement_groups }}</div>
+    </div>
+  </div>
+
+  <div class="mobile-header-main">
+    {%- comment -%}
+      Burger og søgning ligger i én wrapper af samme grund som konto og kurv
+      nedenfor: gridet har kun tre kolonner. Søgeknappen åbner menuen
+      direkte i søgetilstand.
+    {%- endcomment -%}
+    <div class="mobile-header-start">
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Menu" data-menu-trigger>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 6L6 18" stroke="#1A1914" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M6 6L18 18" stroke="#1A1914" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <!-- Alternate hamburger icon -->
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3 8H21" stroke="#1A1914" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M3 16H21" stroke="#1A1914" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+
+    </button>
+
+    <button type="button" class="mobile-search-toggle" id="mobileSearchToggle" aria-label="Search">
+      <svg class="search-icon" width="24" height="24" viewBox="-3 -3 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2"/>
+        <line x1="10.5" y1="10.5" x2="15" y2="15" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+    </button>
+    </div>
+
+    <a href="/" class="mobile-logo" aria-label="Home">
+      <img src="//jklfinewines.se/cdn/shop/t/10/assets/jkl-logo-full.png?v=163956150214678753371773179936" alt="JKL Fine Wines">
+    </a>
+
+    {%- comment -%}
+      Konto og kurv ligger i én wrapper, fordi .mobile-header-main er et grid med
+      tre kolonner (1fr auto 1fr). Et fjerde direkte barn ville lande i en ny
+      række og skubbe logoet ud af midten. Konto-ikonet er det samme som i
+      desktop-headeren og vises kun når kundekonti er slået til i butikken.
+    {%- endcomment -%}
+    <div class="mobile-header-actions">
+      <a href="{{ header_wishlist_url }}" class="header-wishlist-link mobile-wishlist" aria-label="{{ 'jkl.wishlist_count' | t: count: 0 | escape }}" data-wishlist-count-label="{{ 'jkl.wishlist_count' | t: count: '__COUNT__' | escape }}" data-wishlist-header-link>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+        </svg>
+        <span class="wishlist-count" data-wishlist-count aria-hidden="true" hidden></span>
+      </a>
+      {%- if shop.customer_accounts_enabled -%}
+        <a href="{{ routes.account_url }}" class="mobile-account" aria-label="Account">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          </svg>
+        </a>
+      {%- endif -%}
+
+      <a href="{{ routes.cart_url }}" class="cart-button mobile-cart" aria-label="Cart">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M15.0001 8C15.0001 9.65685 13.657 11 12.0001 11C10.3432 11 9.0001 9.65685 9.0001 8M4.69316 4.6895L3.81437 19.1895C3.77952 19.7645 4.23646 20.25 4.81254 20.25H19.1877C19.7637 20.25 20.2207 19.7645 20.1858 19.1895L19.307 4.6895C19.275 4.16168 18.8377 3.75 18.3089 3.75H5.69133C5.16253 3.75 4.72515 4.16168 4.69316 4.6895Z" stroke="#1A1914" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="cart-count" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="wishlist-toast" data-wishlist-toast data-added="{{ 'jkl.wishlist_added' | t | escape }}" data-removed="{{ 'jkl.wishlist_removed' | t | escape }}" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- === Announcement Bar === -->
+<div class="jkl-announcement-bar color-cream">
+  <div class="container">
+    <div class="announcement-texts">
+      {%- if header_closed -%}
+      <button type="button" class="info-group info-group--link jkl-soon-trigger" data-jkl-soon-open>
+        <span class="label">{{ 'jkl.coming_soon.bar_label' | t }}</span>
+        <span class="value">{{ 'jkl.coming_soon.bar_link' | t }}</span>
+      </button>
+      {%- else -%}
+      <div class="info-group">
+        <span class="label">{{ 'jkl.fast_delivery' | t }}</span>
+        <span class="value">{{ 'jkl.fast_delivery_desc' | t }}</span>
+      </div>
+      {%- endif -%}
+      <a class="info-group info-group--link" href="{{ club_url }}">
+        <span class="label">JKL Club</span>
+        <span class="value">{{ 'jkl.free_membership' | t }}</span>
+      </a>
+    </div>
+    {%- comment -%}
+      Sprogvælger (desktop) slået fra — butikken kører kun ét sprog lige nu.
+      Skal den tilbage: fjern comment/endcomment omkring blokken herunder.
+      Bemærk id'et på formularen: uden det giver Shopify både denne og
+      mobilvarianten id="localization_form", altså dublerede id'er på samme side.
+      Den tilsvarende mobilblok ligger i .nav-language længere nede i filen, og
+      CSS'en står i assets/jkl-base.css og assets/jkl-nav-menu.css.
+
+    <details class="language-switch">
+      <summary class="language-switch__toggle">
+        <span>{{ localization.language.endonym_name | default: 'Language' }}</span>
+        <svg class="chevron" width="8" height="4" viewBox="0 0 8 4" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1 0.5L4 3.5L7 0.5" stroke="currentColor" stroke-width="1"/>
+        </svg>
+      </summary>
+      {%- form 'localization', id: 'language-switch-desktop', class: 'language-switch__form' -%}
+        <input type="hidden" name="return_to" value="{{ request.path }}">
+        <ul class="language-switch__list" role="list">
+          {%- for language in localization.available_languages -%}
+            <li>
+              <button
+                type="submit"
+                name="locale_code"
+                value="{{ language.iso_code }}"
+                class="language-switch__option{% if language.iso_code == localization.language.iso_code %} is-active{% endif %}"
+                lang="{{ language.iso_code }}"
+              >
+                {{ language.endonym_name }}
+              </button>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endform -%}
+    </details>
+    {%- endcomment -%}
+  </div>
+</div>
+
+<!-- === Site Header === -->
+<div class="site-header" id="siteHeader">
+  <div class="header-main">
+    <div class="header-left">
+      <div class="header-wrapper--buttons">
+        <button class="menu-button" id="menuOpenBtn">
+          <span class="menu-icon">
+            <span></span>
+            <span></span>
+          </span>
+          <span>{{ 'jkl.all_wines' | t }}</span>
+        </button>
+    </div>
+      <form class="search-bar" action="{{ routes.search_url }}" method="get" role="search" id="headerSearchForm">
+        <input type="hidden" name="type" value="product">
+        <input type="hidden" name="options[prefix]" value="last">
+        <input type="search" name="q" class="search-bar__input" id="headerSearchInput"
+          placeholder="{{ 'jkl.how_can_we_help' | t }}" autocomplete="off" aria-label="Search">
+        <button type="submit" class="search-bar__submit" aria-label="Search">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1"/>
+            <line x1="10.5" y1="10.5" x2="15" y2="15" stroke="currentColor" stroke-width="1"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <a href="/" class="header-logo">
+      <img class="logo-mark" src="//jklfinewines.se/cdn/shop/t/10/assets/jkl-logo-full.png?v=163956150214678753371773179936" alt="JKL Fine Wines">
+    </a>
+    <div class="header-right">
+      {%- assign header_wishlist_has_items = false -%}
+      {%- if customer and customer.metafields.custom.wishlist_variant_ids != blank -%}
+        {%- assign header_wishlist_has_items = true -%}
+      {%- endif -%}
+      {%- comment -%}
+        Onskelisten slaas op som collection-objekt, saa Shopify selv saetter
+        locale-prefix paa URL'en (/sv/collections/... osv.). En raa sti i
+        wishlist_link-indstillingen ville sende besogende paa andre sprog
+        tilbage til primaersproget, saa den bruges kun hvis opslaget fejler.
+      {%- endcomment -%}
+      <a
+        href="{{ header_wishlist_url }}"
+        class="icon-button header-wishlist-link{% if header_wishlist_has_items %} is-active{% endif %}"
+        aria-label="{{ 'jkl.wishlist_count' | t: count: 0 | escape }}"
+        data-wishlist-count-label="{{ 'jkl.wishlist_count' | t: count: '__COUNT__' | escape }}"
+        aria-pressed="{% if header_wishlist_has_items %}true{% else %}false{% endif %}"
+        data-wishlist-header-link
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+        </svg>
+        <span class="wishlist-count" data-wishlist-count aria-hidden="true" hidden></span>
+      </a>
+      {%- if shop.customer_accounts_enabled -%}
+        <a href="{{ routes.account_url }}" class="icon-button" aria-label="Account">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          </svg>
+        </a>
+      {%- endif -%}
+      {%- liquid
+        # Strikethrough = JSON-based subtotal (single-bottle price × qty), matching the cart.
+        # Falls back to original_line_price for any line missing JSON data.
+        assign header_subtotal = 0
+        for item in cart.items
+          assign isp = nil
+          assign pdata = item.variant.metafields.custom.prices.value
+          assign cdata = pdata[localization.country.iso_code]
+          if cdata
+            for tier in cdata.none_member
+              if tier.qty == 1
+                assign isp = tier.price
+              endif
+            endfor
+          endif
+          if isp != nil
+            assign line_old = isp | times: item.quantity | times: 100 | round
+          else
+            assign line_old = item.original_line_price
+          endif
+          assign header_subtotal = header_subtotal | plus: line_old
+        endfor
+      -%}
+      <a href="{{ routes.cart_url }}" class="cart-button">
+        {% comment %} Pris-info i header er slået fra
+        <div class="price-info">
+          <span class="current-price">{% render 'jkl-money', cents: cart.total_price %}</span>
+          <span class="original-price" id="cartHeaderOriginal"{% unless header_subtotal > cart.total_price %} style="display:none"{% endunless %}>{% render 'jkl-money', cents: header_subtotal %}</span>
+        </div>
+        {% endcomment %}
+        <svg class="bag-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 7.99999C15 9.65684 13.6568 11 12 11C10.3431 11 8.99998 9.65684 8.99998 7.99999M4.69304 4.68949L3.81425 19.1895C3.7794 19.7645 4.23635 20.25 4.81242 20.25H19.1875C19.7636 20.25 20.2206 19.7645 20.1857 19.1895L19.3069 4.68949C19.2749 4.16167 18.8375 3.74999 18.3088 3.74999H5.69121C5.16242 3.74999 4.72503 4.16167 4.69304 4.68949Z" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <span class="cart-count" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+  <div class="header-divider"></div>
+  <style>
+    @media(min-width:769px) {
+      .site-header:not(.sticky) .category-nav:has(.jkl-jan-link) {gap:clamp(12px,1.8vw,28px);flex-wrap:wrap}
+      .site-header:not(.sticky) .category-nav:has(.jkl-jan-link) .category-nav__list {align-items:center;gap:clamp(10px,1.65vw,28px)}
+      .site-header:not(.sticky) .category-nav:has(.jkl-jan-link) .category-nav__list--member {gap:10px}
+      .site-header:not(.sticky) .category-nav:has(.jkl-jan-link) a {white-space:nowrap}
+    }
+  </style>
+  <nav class="category-nav">
+    <ul class="category-nav__list category-nav__list--main">
+      {%- for link in section.settings.top_menu.links -%}
+        <li><a href="{{ link.url }}"{% if link.links.size > 0 %} data-category="{{ link.title | handleize }}"{% endif %}>{% render 'jkl-link-title', link: link %}</a></li>
+      {%- endfor -%}
+    </ul>
+    {%- capture member_menu_items -%}
+      {%- for block in section.blocks -%}
+        {%- liquid
+          # Knapteksten: fra sprogfilerne (jkl.nav.*), når "Tekst" er valgt i
+          # editoren, ellers blokkens egen Title.
+          assign member_item_label = block.settings.title
+          if block.settings.text_key != blank and block.settings.text_key != 'custom'
+            assign member_item_key = 'jkl.nav.' | append: block.settings.text_key
+            assign member_item_label = member_item_key | t
+          endif
+        -%}
+        {%- if block.type == 'logged_in_menu_item' and member_item_label != blank -%}
+          {%- liquid
+            # Each toggle stands on its own: on = show to that audience, off =
+            # do not. Both off therefore hides the item from everyone, which is
+            # what the labels say. (This used to treat both-off as "show to
+            # everyone", which read as a bug from the editor.)
+            assign show_member_item = true
+
+            if customer
+              unless block.settings.show_for_logged_in
+                assign show_member_item = false
+              endunless
+            else
+              unless block.settings.show_for_logged_out
+                assign show_member_item = false
+              endunless
+            endif
+
+            if block.settings.customer_tag != blank
+              assign customer_tag = block.settings.customer_tag | strip
+              unless customer and customer.tags contains customer_tag
+                assign show_member_item = false
+              endunless
+            endif
+
+            if block.settings.customer_metafield_key != blank
+              assign metafield_namespace = block.settings.customer_metafield_namespace | default: 'custom' | strip
+              assign metafield_key = block.settings.customer_metafield_key | strip
+              assign customer_metafield = customer.metafields[metafield_namespace][metafield_key]
+              assign customer_metafield_value = customer_metafield.value | default: customer_metafield
+
+              if customer == blank
+                assign show_member_item = false
+              elsif block.settings.customer_metafield_value != blank
+                assign expected_metafield_value = block.settings.customer_metafield_value | strip
+                assign actual_metafield_value = customer_metafield_value | append: '' | strip
+                unless actual_metafield_value == expected_metafield_value
+                  assign show_member_item = false
+                endunless
+              elsif customer_metafield_value == blank
+                assign show_member_item = false
+              endif
+            endif
+          -%}
+
+
+          {%- if show_member_item -%}
+            <li {{ block.shopify_attributes }}>
+              <a
+                href="{{ block.settings.link | default: '#' }}"
+                class="category-nav__member-link"
+                style="
+                  --member-menu-background: {{ block.settings.background_color }};
+                  --member-menu-color: {{ block.settings.text_color }};
+                "
+              >
+                {{ member_item_label }}
+              </a>
+            </li>
+            {%- if block.settings.text_key == 'campaign_price' and localization.country.iso_code == 'SE' -%}
+              {%- assign jan_collection = collections['januariurvalet'] -%}
+              {%- capture jan_first -%}{%- render 'jkl-january-ids', selection: jan_collection, first_only: true -%}{%- endcapture -%}
+              {%- if jan_first != blank and jan_collection.url != blank -%}
+                <li>
+                  <a class="category-nav__member-link jkl-jan-link" href="{{ jan_collection.url | escape }}" style="--member-menu-background: var(--color-sky-blue); --member-menu-color: var(--color-burgundy);">{{ jan_collection.title | escape }}</a>
+                </li>
+              {%- endif -%}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if member_menu_items != blank -%}
+      <ul class="category-nav__list category-nav__list--member">
+        {{ member_menu_items }}
+      </ul>
+    {%- endif -%}
+  </nav>
+
+  
+</div>
+
+
+
+<!-- === Live Search Overlay (desktop) === -->
+<div class="jkl-search-overlay" id="jklSearchOverlay" aria-hidden="true">
+  <div class="jkl-search-overlay__backdrop" data-search-close></div>
+
+  <!-- Drawer: search field + Most searched (fixed 365px, left edge) -->
+  <div class="jkl-search-drawer" id="jklSearchDrawer">
+    <form class="jkl-search-drawer__bar" action="{{ routes.search_url }}" method="get" role="search">
+      <input type="hidden" name="type" value="product">
+      <input type="hidden" name="options[prefix]" value="last">
+      <input type="search" name="q" id="jklSearchPanelInput" class="jkl-search-drawer__input"
+        placeholder="{{ 'jkl.how_can_we_help' | t }}" autocomplete="off" aria-label="Search">
+      <button type="submit" class="jkl-search-drawer__submit" aria-label="Search">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1"/>
+          <line x1="10.5" y1="10.5" x2="15" y2="15" stroke="currentColor" stroke-width="1"/>
+        </svg>
+      </button>
+    </form>
+    <p class="jkl-search-drawer__heading">{{ 'jkl.most_searched' | t }}</p>
+    <ul class="jkl-most-searched">
+      <li><a href="{{ routes.collections_url }}/rosevin">{{ 'jkl.search_cat_rose' | t }}</a></li>
+      <li><a href="{{ routes.collections_url }}/let-rodvin">{{ 'jkl.search_cat_light_red' | t }}</a></li>
+      <li><a href="{{ routes.collections_url }}/mousserande-vin">{{ 'jkl.search_cat_sparkling' | t }}</a></li>
+      <li><a href="{{ routes.collections_url }}/bourgogne">{{ 'jkl.search_cat_burgundy' | t }}</a></li>
+    </ul>
+  </div>
+
+  <!-- Results panel: separate div, sits right of the drawer -->
+  <div class="jkl-search-results-panel"
+    id="jklSearchResults"
+    data-predictive-url="{{ routes.predictive_search_url }}"></div>
+</div>
+
+<script>
+  (function () {
+    var headerInput = document.getElementById('headerSearchInput');
+    var panelInput = document.getElementById('jklSearchPanelInput');
+    var overlay = document.getElementById('jklSearchOverlay');
+    var drawer = document.getElementById('jklSearchDrawer');
+    var results = document.getElementById('jklSearchResults');
+    if (!headerInput || !panelInput || !overlay || !drawer || !results) return;
+
+    var predictiveUrl = results.getAttribute('data-predictive-url');
+    var debounceTimer = null;
+    var lastTerm = null;
+    // The overlay opens on `focus` (fires at mousedown). Its full-viewport backdrop
+    // then covers the click point and the header input is hidden, so in Chrome the
+    // following `click` (mouseup) hit-tests onto the backdrop and would instantly
+    // close the drawer. We flag the opening pointer gesture on `mousedown` and let
+    // the document click handler consume it — timing-independent, no timers.
+    var suppressNextClose = false;
+
+    function openOverlay() {
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('jkl-search-open');
+      // Place the cursor in the drawer's own field so typing continues there.
+      // Deferred to the next frame so focus lands after the panel is visible
+      // (focusing mid-transition/while hidden can silently fail).
+      requestAnimationFrame(function () {
+        if (document.activeElement !== panelInput) panelInput.focus();
+      });
+    }
+
+    function closeOverlay() {
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('jkl-search-open');
+    }
+
+    function fetchResults(term) {
+      if (term === lastTerm) return;
+      lastTerm = term;
+      var url = predictiveUrl
+        + '?q=' + encodeURIComponent(term)
+        + '&section_id=jkl-predictive-search'
+        // limit_scope=each applies the limit per resource type. Without it the 8
+        // slots are shared across products, collections and pages, so matching
+        // collections push products out of the list.
+        + '&resources[type]=product,collection,page&resources[limit]=8&resources[limit_scope]=each'
+        + '&resources[options][fields]=title,product_type,variants.title,vendor,variants.sku';
+      fetch(url)
+        .then(function (res) { return res.text(); })
+        .then(function (html) {
+          // Ignore stale responses if the term changed while fetching.
+          // Trim so a whitespace-only response leaves the panel :empty (hidden).
+          if (panelInput.value.trim() === term) results.innerHTML = html.trim();
+        })
+        .catch(function () { /* keep previous results on error */ });
+    }
+
+    function handleInput() {
+      var term = panelInput.value.trim();
+      clearTimeout(debounceTimer);
+      if (term.length < 2) {
+        results.innerHTML = '';       // show only "Most searched"
+        lastTerm = null;
+        return;
+      }
+      debounceTimer = setTimeout(function () { fetchResults(term); }, 250);
+    }
+
+    // The header field is just a trigger — focusing it opens the drawer and
+    // hands off to the drawer's own input.
+    // The pointer gesture that opens the drawer also produces a `click` whose
+    // target (in Chrome) is the freshly-shown backdrop; flag it here so the close
+    // handlers below ignore that one click.
+    headerInput.addEventListener('mousedown', function () { suppressNextClose = true; });
+    headerInput.addEventListener('focus', openOverlay);
+    headerInput.addEventListener('click', openOverlay);
+    panelInput.addEventListener('input', handleInput);
+
+    // Close on backdrop click
+    overlay.addEventListener('click', function (e) {
+      if (suppressNextClose) return;
+      if (e.target.hasAttribute('data-search-close')) closeOverlay();
+    });
+
+    // Close on click outside the drawer + the header trigger.
+    // Runs last in the bubble chain, so it consumes the opening-gesture flag.
+    document.addEventListener('click', function (e) {
+      if (!overlay.classList.contains('open')) return;
+      if (suppressNextClose) { suppressNextClose = false; return; }
+      if (drawer.contains(e.target) || results.contains(e.target) || headerInput.contains(e.target) || e.target === headerInput) return;
+      closeOverlay();
+    });
+
+    // Esc closes
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && overlay.classList.contains('open')) {
+        closeOverlay();
+        panelInput.blur();
+      }
+    });
+  })();
+</script>
+
+<!-- === Navigation Overlay === -->
+<div class="nav-overlay" id="navOverlay">
+  <div class="nav-overlay-backdrop"></div>
+  <div class="nav-overlay-panel bg-cream-color color-green-coal">
+    <button class="nav-close-btn" id="navCloseBtn">
+      <span class="close-icon">
+        <span></span>
+        <span></span>
+      </span>
+      <span>{{ 'jkl.close' | t }}</span>
+    </button>
+
+    {%- liquid
+      assign main_menu = section.settings.menu
+      assign secondary_menu = section.settings.secondary_menu
+      assign use_first_child = section.settings.use_first_child_as_header
+    -%}
+
+    <div class="nav-columns">
+      <!-- Layer 1: Main categories -->
+      <div class="nav-col nav-col-main">
+        <form class="nav-search" action="{{ routes.search_url }}" method="get" role="search">
+          <input type="search" name="q" placeholder="{{ 'jkl.how_can_we_help' | t }}" autocomplete="off" aria-label="Search">
+          <button type="submit" class="nav-search-submit" aria-label="Search">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1"/>
+              <line x1="10.5" y1="10.5" x2="15" y2="15" stroke="currentColor" stroke-width="1"/>
+            </svg>
+          </button>
+        </form>
+
+        <!-- Mobile search panel: "Most searched" + live predictive results.
+             Shown (via .is-searching on .nav-col-main) only while the search input is active. -->
+        <div class="nav-search-panel" data-nav-search-panel>
+          <div class="nav-most-searched" data-nav-most-searched>
+            <h3 class="nav-most-searched__title">{{ 'jkl.most_searched' | t }}</h3>
+            <ul class="nav-most-searched__list">
+              {%- for link in section.settings.search_categories.links -%}
+                {% unless link.url == blank or link.url == "#" %}
+                <li>
+                  <a href="{{ link.url }}" class="nav-most-searched__link">
+                    <span>{% render 'jkl-link-title', link: link %}</span>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </a>
+                </li>
+                {%- endunless -%}
+              {%- endfor -%}
+            </ul>
+          </div>
+          <div class="nav-search-results" data-nav-search-results hidden></div>
+        </div>
+
+        <ul class="nav-main-links">
+          {%- for link in main_menu.links -%}
+            <li>
+              <a href="{{ link.url }}"
+                {%- if link.links.size > 0 %} data-category="{{ link.title | handleize }}"{% endif -%}
+              >
+                <span>{% render 'jkl-link-title', link: link %}</span>
+                {%- if link.links.size > 0 -%}
+                  {% render 'jkl-nav-arrow', kind: 'chevron' %}
+                {%- else -%}
+                  {% render 'jkl-nav-arrow', kind: 'arrow' %}
+                {%- endif -%}
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+
+        
+        {%- if secondary_menu.links.size > 0 -%}
+          <ul class="nav-main-links nav-secondary-links nav-extra-links">
+            {%- for link in secondary_menu.links -%}
+              <li>
+                <a href="{{ link.url }}">
+                  <span>{% render 'jkl-link-title', link: link %}</span>
+                  {% render 'jkl-nav-arrow', kind: 'arrow' %}
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+
+        {%- comment -%}
+          Sprogvælger (mobil/drawer) slået fra sammen med desktopvarianten
+          længere oppe i filen — se noten der. Fjern comment/endcomment her for
+          at få den tilbage.
+
+        <div class="nav-language">
+          <details class="language-switch">
+            <summary class="language-switch__toggle">
+              <span>{{ localization.language.endonym_name | default: 'Language' }}</span>
+              <svg class="chevron" width="8" height="4" viewBox="0 0 8 4" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 0.5L4 3.5L7 0.5" stroke="currentColor" stroke-width="1"/>
+              </svg>
+            </summary>
+            {%- form 'localization', id: 'language-switch-mobile', class: 'language-switch__form' -%}
+              <input type="hidden" name="return_to" value="{{ request.path }}">
+              <ul class="language-switch__list" role="list">
+                {%- for language in localization.available_languages -%}
+                  <li>
+                    <button
+                      type="submit"
+                      name="locale_code"
+                      value="{{ language.iso_code }}"
+                      class="language-switch__option{% if language.iso_code == localization.language.iso_code %} is-active{% endif %}"
+                      lang="{{ language.iso_code }}"
+                    >
+                      {{ language.endonym_name }}
+                    </button>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- endform -%}
+          </details>
+        </div>
+        {%- endcomment -%}
+
+        <a href="/collections/all" class="btn-outline nav-view-all">{{ 'jkl.view_all_wines' | t }}</a>
+      </div>
+
+      <!-- Layer 2: Sub-categories -->
+      <div class="nav-layer nav-layer-2">
+        {%- for link in main_menu.links -%}
+          {%- if link.links.size > 0 -%}
+            {%- liquid
+              assign header_link = link
+              assign children = link.links
+              if use_first_child
+                assign header_link = link.links.first
+                assign children = link.links | slice: 1, link.links.size
+              endif
+            -%}
+            <div class="nav-layer-group" data-group="{{ link.title | handleize }}">
+              <div class="nav-col nav-col-sub">
+                <button class="nav-back-header" type="button" data-nav-back="2">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>{% render 'jkl-link-title', link: header_link %}</span>
+                </button>
+                <h4 class="nav-col-title">{% render 'jkl-link-title', link: header_link %}</h4>
+                
+                <ul class="nav-sub-links">
+                  {%- for child_link in children -%}
+                    <li>
+                      <a href="{{ child_link.url }}"
+                        {%- if child_link.links.size > 0 %} data-sub="{{ link.title | handleize }}-{{ child_link.title | handleize }}"{% endif -%}
+                      >
+                        <span>{% render 'jkl-link-title', link: child_link %}</span>
+                        {%- if child_link.links.size > 0 -%}
+                          {% render 'jkl-nav-arrow', kind: 'chevron' %}
+                        {%- else -%}
+                          {% render 'jkl-nav-arrow', kind: 'arrow' %}
+                        {%- endif -%}
+                      </a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+                <a href="{{ header_link.url }}" class="nav-all-link">
+                  <span>{%- capture hl_title -%}{% render 'jkl-link-title', link: header_link %}{%- endcapture -%}{{ 'jkl.all_category' | t: category: hl_title | downcase }}</span>
+                  {% render 'jkl-nav-arrow', kind: 'arrow' %}
+                </a>
+              </div>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      <!-- Layer 3: Details -->
+      <div class="nav-layer nav-layer-3">
+        {%- for link in main_menu.links -%}
+          {%- if link.links.size > 0 -%}
+            {%- for child_link in link.links -%}
+              {%- if child_link.links.size > 0 -%}
+                {%- liquid
+                  assign header_link = child_link
+                  assign children = child_link.links
+                  if use_first_child
+                    assign header_link = child_link.links.first
+                    assign children = child_link.links | slice: 1, child_link.links.size
+                  endif
+                -%}
+                <div class="nav-layer-group" data-detail="{{ link.title | handleize }}-{{ child_link.title | handleize }}">
+                  <div class="nav-col nav-col-sub">
+                    <button class="nav-back-header" type="button" data-nav-back="3">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <span>{% render 'jkl-link-title', link: header_link %}</span>
+                    </button>
+                    <h4 class="nav-col-title">{% render 'jkl-link-title', link: header_link %}</h4>
+                    <ul class="nav-sub-links">
+                      {%- for grandchild_link in children -%}
+                        <li>
+                          <a href="{{ grandchild_link.url }}">
+                            <span>{% render 'jkl-link-title', link: grandchild_link %}</span>
+                            {% render 'jkl-nav-arrow', kind: 'arrow' %}
+                          </a>
+                        </li>
+                      {%- endfor -%}
+                    </ul>
+                    <a href="{{ header_link.url }}" class="nav-all-link">
+                  <span>{%- capture hl_title -%}{% render 'jkl-link-title', link: header_link %}{%- endcapture -%}{{ 'jkl.all_category' | t: category: hl_title | downcase }}</span>
+                  {% render 'jkl-nav-arrow', kind: 'arrow' %}
+                </a>
+                  </div>
+                </div>
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Navigation overlay
+  (function () {
+    var overlay = document.getElementById("navOverlay");
+    var panel = document.querySelector(".nav-overlay-panel");
+    var openBtn = document.getElementById("menuOpenBtn");
+    var closeBtn = document.getElementById("navCloseBtn");
+    var backdrop = document.querySelector(".nav-overlay-backdrop");
+    var layer2 = document.querySelector(".nav-layer-2");
+    var layer3 = document.querySelector(".nav-layer-3");
+    var categoryLinks = document.querySelectorAll("[data-category]");
+    var subLinks = document.querySelectorAll("[data-sub]");
+    var groups = document.querySelectorAll("[data-group]");
+    var details = document.querySelectorAll("[data-detail]");
+
+    function resetLayer3() {
+      panel.classList.remove("layer-3");
+      layer3.classList.remove("visible");
+      details.forEach(function (d) { d.classList.remove("active"); });
+      subLinks.forEach(function (a) { a.classList.remove("active"); });
+    }
+
+    function resetLayer2() {
+      panel.classList.remove("layer-2");
+      layer2.classList.remove("visible");
+      groups.forEach(function (g) { g.classList.remove("active"); });
+      categoryLinks.forEach(function (a) { a.classList.remove("active"); });
+      resetLayer3();
+    }
+
+    function resetNavSearchState() {
+      overlay.querySelectorAll(".nav-col-main").forEach(function (col) {
+        var input = col.querySelector('.nav-search input[type="search"]');
+        var mostSearched = col.querySelector("[data-nav-most-searched]");
+        var results = col.querySelector("[data-nav-search-results]");
+
+        col.classList.remove("is-searching");
+        if (input) {
+          var shouldBlur = document.activeElement === input;
+          input.value = "";
+          if (shouldBlur) {
+            requestAnimationFrame(function () {
+              input.blur();
+            });
+          }
+        }
+        if (mostSearched) mostSearched.hidden = false;
+        if (results) {
+          results.hidden = true;
+          results.innerHTML = "";
+        }
+      });
+    }
+
+    window.__resetJklNavSearchState = resetNavSearchState;
+
+    function openMenu() {
+      resetNavSearchState();
+      overlay.classList.add("open");
+      document.body.style.overflow = "hidden";
+      document.querySelectorAll('[data-menu-trigger]').forEach(function (btn) {
+        btn.classList.add("is-open");
+      });
+      var mobileHeaderMain = document.querySelector('.mobile-header-main');
+      if (mobileHeaderMain) mobileHeaderMain.classList.add('is-open');
+    }
+
+    openBtn.addEventListener("click", openMenu);
+
+    // Mobile menu button: tap-to-toggle (close when already open)
+    var mobileMenuToggle = document.getElementById("mobileMenuToggle");
+    if (mobileMenuToggle) {
+      mobileMenuToggle.addEventListener("click", function () {
+        if (overlay.classList.contains("open")) {
+          close();
+        } else {
+          openMenu();
+        }
+      });
+    }
+
+    // Mobile search icon: open the menu straight into search mode. Focusing the
+    // field triggers the nav-search focus handler, which shows "Mest sökta".
+    // Focus happens inside the tap so iOS opens the keyboard. A second tap
+    // while search is showing closes it again, like the burger does.
+    var mobileSearchToggle = document.getElementById("mobileSearchToggle");
+    if (mobileSearchToggle) {
+      mobileSearchToggle.addEventListener("click", function () {
+        var searchInput = overlay.querySelector('.nav-search input[type="search"]');
+        var searchCol = searchInput && searchInput.closest(".nav-col-main");
+        if (overlay.classList.contains("open") && searchCol && searchCol.classList.contains("is-searching")) {
+          close();
+          return;
+        }
+        if (!overlay.classList.contains("open")) openMenu();
+        // The field is hidden on mobile until search mode is on, so switch the
+        // mode first; a hidden input can't take focus.
+        if (searchCol) searchCol.classList.add("is-searching");
+        if (searchInput) searchInput.focus();
+      });
+    }
+
+    function close() {
+      overlay.classList.remove("open");
+      resetLayer2();
+      resetNavSearchState();
+      document.body.style.overflow = "";
+      document.querySelectorAll('[data-menu-trigger]').forEach(function (btn) {
+        btn.classList.remove("is-open");
+      });
+      var mobileHeaderMain = document.querySelector('.mobile-header-main');
+      if (mobileHeaderMain) mobileHeaderMain.classList.remove('is-open');
+    }
+
+    closeBtn.addEventListener("click", close);
+    backdrop.addEventListener("click", close);
+
+    // Mobile sticky header + dynamic --store-header-h
+    var mobileSiteHeader = document.getElementById("mobileSiteHeader");
+
+    var lastHeaderHeight = null;
+    function setStoreHeaderHeight(height) {
+      if (!height) return; // Hidden desktop header must not overwrite the mobile offset.
+      height = Math.round(height);
+      if (height === lastHeaderHeight) return;
+      lastHeaderHeight = height;
+      document.documentElement.style.setProperty("--store-header-h", height + "px");
+    }
+
+    if (mobileSiteHeader && "ResizeObserver" in window) {
+      var headerResizeObserver = new ResizeObserver(function (entries) {
+        var entry = entries[0];
+        var box = entry.borderBoxSize;
+        var size = box && (box[0] || box);
+        setStoreHeaderHeight(size ? size.blockSize : mobileSiteHeader.offsetHeight);
+      });
+      headerResizeObserver.observe(mobileSiteHeader, { box: "border-box" });
+    } else if (mobileSiteHeader) {
+      function measureHeaderFallback() {
+        setStoreHeaderHeight(mobileSiteHeader.offsetHeight);
+      }
+      window.addEventListener("resize", measureHeaderFallback);
+      window.addEventListener("load", measureHeaderFallback, { once: true });
+      requestAnimationFrame(measureHeaderFallback);
+    }
+
+    var scrollTicking = false;
+    var wasScrolled = null;
+    var lastScrollY = window.scrollY;
+    function onMobileScroll() {
+      scrollTicking = false;
+      if (!mobileSiteHeader) return;
+      // Som magasin.dk: toppen glider væk, når man scroller ned, og kommer
+      // igen, så snart man scroller op. Bliver stående, mens menu eller
+      // søgning er åben, og helt øverst på siden.
+      var y = window.scrollY;
+      var delta = y - lastScrollY;
+      var menuOpen = document.body.classList.contains('jkl-search-open') ||
+        !!document.querySelector('.mobile-header-main.is-open');
+      if (menuOpen || y < mobileSiteHeader.offsetHeight) {
+        mobileSiteHeader.classList.remove('is-hidden');
+      } else if (delta > 4) {
+        mobileSiteHeader.classList.add('is-hidden');
+      } else if (delta < -4) {
+        mobileSiteHeader.classList.remove('is-hidden');
+      }
+      if (Math.abs(delta) > 4) lastScrollY = y;
+      var isScrolled = y > 0;
+      if (isScrolled === wasScrolled) return;
+      wasScrolled = isScrolled;
+      mobileSiteHeader.classList.toggle("is-scrolled", isScrolled);
+      document.body.classList.toggle("is-scrolled", isScrolled);
+    }
+
+    window.addEventListener("scroll", function () {
+      if (!scrollTicking) {
+        requestAnimationFrame(onMobileScroll);
+        scrollTicking = true;
+      }
+    }, { passive: true });
+    onMobileScroll();
+
+    // Mobile back buttons (drill-down)
+    document.querySelectorAll('[data-nav-back]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.getAttribute('data-nav-back') === '3') {
+          resetLayer3();
+        } else {
+          resetLayer2();
+        }
+      });
+    });
+
+    // Layer 1 → Layer 2
+    categoryLinks.forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        e.preventDefault();
+        var cat = this.getAttribute("data-category");
+        var group = document.querySelector('[data-group="' + cat + '"]');
+
+        if (this.classList.contains("active")) {
+          resetLayer2();
+          return;
+        }
+
+        resetLayer2();
+        this.classList.add("active");
+
+        if (group) {
+          group.classList.add("active");
+          layer2.classList.add("visible");
+          panel.classList.add("layer-2");
+        }
+      });
+    });
+
+    // Layer 2 → Layer 3
+    subLinks.forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        e.preventDefault();
+        var sub = this.getAttribute("data-sub");
+        var detail = document.querySelector('[data-detail="' + sub + '"]');
+
+        if (this.classList.contains("active")) {
+          resetLayer3();
+          return;
+        }
+
+        resetLayer3();
+        this.classList.add("active");
+
+        if (detail) {
+          detail.classList.add("active");
+          layer3.classList.add("visible");
+          panel.classList.add("layer-3");
+        }
+      });
+    });
+  })();
+
+  // Category nav click to trigger drawer menu
+  (function () {
+    var drawerMenu = document.getElementById("navOverlay");
+    var categoryNavLinks = document.querySelectorAll(".category-nav a");
+    var menuOpenBtn = document.getElementById("menuOpenBtn");
+    var overlay = document.getElementById("navOverlay");
+
+    categoryNavLinks.forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        // Only intercept dropdown triggers (links with a submenu / data-category).
+        // Real links (e.g. Bourgogne, Catalog) have no data-category → navigate normally.
+        if (!this.hasAttribute("data-category")) return;
+
+        e.preventDefault();
+        var linkText = this.textContent.trim();
+        var categoryHandle = linkText.toLowerCase().replace(/\s+/g, "-");
+        
+        // Find matching category link in overlay
+        var overlayLinks = drawerMenu.querySelectorAll('[data-category="' + categoryHandle + '"]');
+        var overlayLink = overlayLinks.length > 0 ? overlayLinks[0] : null;
+
+        // console.log('overlayLink:', overlayLink);
+        if (overlayLink) {
+          // Open the menu
+          if (window.__resetJklNavSearchState) window.__resetJklNavSearchState();
+          overlay.classList.add("open");
+          document.body.style.overflow = "hidden";
+          document.querySelectorAll('[data-menu-trigger]').forEach(function (btn) {
+            btn.classList.add("is-open");
+          });
+          var mobileHeaderMain = document.querySelector('.mobile-header-main');
+          if (mobileHeaderMain) mobileHeaderMain.classList.add('is-open');
+          
+          // Trigger the category click to show the layer
+          overlayLink.click();
+        }
+      });
+    });
+  })();
+
+  // SiteLoom app menu: its own JS swallows clicks on real links, so force
+  // navigation for leaf links with a real path. Parent items (has-children,
+  // or hash hrefs) are left alone so the app can open their submenu.
+  (function () {
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a.normal-item-container, a.menu-item-normal");
+      if (!a) return;
+
+      var li = a.closest("li");
+      if (li && li.classList.contains("has-children")) return; // expander → app handles it
+
+      var href = a.getAttribute("href");
+      if (!href) return;
+      var isRealPath = href.charAt(0) === "/" || href.indexOf("http") === 0;
+      if (!isRealPath) return; // e.g. "#", "/#" or junk → not a navigable link
+
+      window.location.href = href;
+    }, true);
+  })();
+
+  // Keep the desktop header's layout height stable while its chrome collapses.
+  (function () {
+    var header = document.getElementById("siteHeader");
+    var announcementBar = document.querySelector(".jkl-announcement-bar");
+    if (!header || !announcementBar) return;
+    var section = header.closest('.shopify-section');
+    if (!section) return;
+    var desktop = window.matchMedia('(min-width: 769px)');
+    var triggerOffset = 0;
+    var compact = false;
+    var ticking = false;
+    var resizeTimer;
+    var originalMinHeight = section.style.minHeight;
+    var buffer = 24;
+
+    function update() {
+      ticking = false;
+      if (!desktop.matches) return;
+      var y = Math.max(0, window.scrollY);
+      var next = compact ? y > Math.max(0, triggerOffset - buffer) : y > triggerOffset;
+      if (next === compact) return;
+      compact = next;
+      header.classList.toggle('sticky', compact);
+    }
+
+    function measure() {
+      // Measure the expanded state without animating through an intermediate layout.
+      var animated = header.querySelectorAll('.header-logo, .header-main, .category-nav, .header-divider');
+      var transitions = Array.from(animated, function (el) { return el.style.transition; });
+      animated.forEach(function (el) { el.style.transition = 'none'; });
+      header.classList.remove('sticky', 'header-hidden');
+      section.style.minHeight = originalMinHeight;
+      compact = false;
+      if (desktop.matches) {
+        var expandedHeight = section.getBoundingClientRect().height;
+        triggerOffset = announcementBar.offsetHeight + header.offsetHeight / 2;
+        section.style.minHeight = expandedHeight + 'px';
+        update();
+      }
+      // Flush the final state before restoring the normal transition rules.
+      header.offsetHeight;
+      animated.forEach(function (el, i) { el.style.transition = transitions[i]; });
+    }
+
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(measure, 100);
+    });
+    desktop.addEventListener('change', measure);
+    // Measure only once the page has loaded. Reading layout while stylesheets
+    // are still arriving forces an early layout (Firefox warns about it), and
+    // the measurement is only needed once the visitor scrolls anyway.
+    window.addEventListener('load', measure, { once: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (document.readyState === 'complete') measure();
+      });
+    }
+    if (document.readyState === 'complete') measure();
+  })();
+
+  // Mobile nav search: focus -> "Most searched", typing -> live predictive results.
+  // Uses the same section, request and result cards as the desktop search overlay.
+  (function () {
+    var form = document.querySelector(".nav-search");
+    if (!form) return;
+    var input = form.querySelector('input[type="search"]');
+    var col = form.closest(".nav-col-main");
+    var panel = col && col.querySelector("[data-nav-search-panel]");
+    if (!input || !col || !panel) return;
+
+    var mostSearched = panel.querySelector("[data-nav-most-searched]");
+    var resultsEl = panel.querySelector("[data-nav-search-results]");
+    var SECTION_ID = "jkl-predictive-search";
+    var MIN_CHARS = 2;
+    var activeFetch = null;
+    var cache = {};
+
+    function debounce(fn, wait) {
+      var t;
+      return function () {
+        var ctx = this, args = arguments;
+        clearTimeout(t);
+        t = setTimeout(function () { fn.apply(ctx, args); }, wait);
+      };
+    }
+
+    function showMostSearched() {
+      if (mostSearched) mostSearched.hidden = false;
+      resultsEl.hidden = true;
+    }
+
+    function showResults(html) {
+      resultsEl.innerHTML = html;
+      if (mostSearched) mostSearched.hidden = true;
+      resultsEl.hidden = false;
+    }
+
+    function renderLoading() {
+      resultsEl.innerHTML = '<div class="nav-search-results__status">' + {{ 'jkl.searching' | t | json }} + '</div>';
+      if (mostSearched) mostSearched.hidden = true;
+      resultsEl.hidden = false;
+    }
+
+    function renderNoResults(term) {
+      // Oversaettelsen hentes i Liquid med ||TERM|| som pladsholder — samme
+      // moenster som fragtteksten brugte. json-filtret goer den til en sikker
+      // JS-streng med korrekt escaping.
+      var tpl = {{ 'jkl.search_no_results_for' | t: terms: '||TERM||' | json }};
+      resultsEl.innerHTML =
+        '<div class="nav-search-results__status">' +
+        tpl.replace('||TERM||', term.replace(/"/g, "&quot;")) +
+        '</div>';
+    }
+
+    function fetchResults(term) {
+      if (cache[term]) { showResults(cache[term]); return; }
+      if (activeFetch) activeFetch.abort();
+      activeFetch = new AbortController();
+
+      var url =
+        "/search/suggest?q=" + encodeURIComponent(term) +
+        "&section_id=" + SECTION_ID +
+        // Same request as the desktop overlay (fetchResults above).
+        "&resources[type]=product,collection,page" +
+        "&resources[limit]=8" +
+        "&resources[limit_scope]=each" +
+        "&resources[options][fields]=title,product_type,variants.title,vendor,variants.sku";
+
+      renderLoading();
+
+      fetch(url, { signal: activeFetch.signal })
+        .then(function (res) { return res.text(); })
+        .then(function (html) {
+          // The section renders either results or its own no-results message,
+          // exactly as on desktop.
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var inner = doc.getElementById("shopify-section-" + SECTION_ID);
+          var markup = (inner ? inner.innerHTML : html).trim();
+          if (markup) {
+            cache[term] = markup;
+            showResults(markup);
+          } else {
+            renderNoResults(term);
+          }
+        })
+        .catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          renderNoResults(term);
+        });
+    }
+
+    var onInput = debounce(function () {
+      var term = input.value.trim();
+      if (term.length < MIN_CHARS) { showMostSearched(); return; }
+      fetchResults(term);
+    }, 250);
+
+    input.addEventListener("focus", function () {
+      col.classList.add("is-searching");
+      if (input.value.trim().length < MIN_CHARS) showMostSearched();
+    });
+
+    input.addEventListener("input", onInput);
+
+    // Leave search mode once the field is empty and loses focus, restoring the menu.
+    input.addEventListener("blur", function () {
+      setTimeout(function () {
+        if (!input.value.trim() && document.activeElement !== input) col.classList.remove("is-searching");
+      }, 150);
+    });
+  })();
+
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll("details.language-switch[open]").forEach(function (d) {
+      if (!d.contains(e.target)) d.removeAttribute("open");
+    });
+  });
+</script>
+
+{% schema %}
+{
+  "name": "JKL Header",
+  "tag": "header",
+  "class": "header-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Navigation menu"
+    },
+    {
+      "type": "link_list",
+      "id": "top_menu",
+      "label": "Top Menu",
+      "default": "main-menu",
+      "info": "Top Menu is a single-level menu used for the horizontal category navigation in the header."
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "main-menu",
+      "info": "Three-level menu used by the navigation overlay."
+    },
+    {
+      "type": "link_list",
+      "id": "secondary_menu",
+      "label": "Secondary menu (mobile only)",
+      "info": "Optional flat list shown below the main menu on the mobile drawer's first level."
+    },
+    {
+      "type": "checkbox",
+      "id": "use_first_child_as_header",
+      "label": "Use first child as header",
+      "default": false,
+      "info": "When enabled, the first child of each item is promoted to the panel heading and the \"All …\" link in Layer 2 and Layer 3, and is removed from the displayed children list."
+    },
+    {
+      "type": "header",
+      "content": "Header links"
+    },
+    {
+      "type": "url",
+      "id": "wishlist_link",
+      "label": "Wishlist link"
+    },
+    {
+      "type": "header",
+      "content": "Mobile search"
+    },
+    {
+      "type": "link_list",
+      "id": "search_categories",
+      "label": "Search Categories",
+      "info": "Categories shown under 'Most searched' in the mobile search panel."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "logged_in_menu_item",
+      "name": "Logged-in menu item",
+      "settings": [
+        {
+          "type": "select",
+          "id": "text_key",
+          "label": "Tekst",
+          "info": "Vælg en tekst fra temaets sprogfiler, så knappen følger sproget af sig selv. 'Egen tekst' bruger feltet Title og skal oversættes i Translate & Adapt.",
+          "default": "custom",
+          "options": [
+            {
+              "value": "custom",
+              "label": "Egen tekst (Title)"
+            },
+            {
+              "value": "campaign_price",
+              "label": "Kampagnepris"
+            },
+            {
+              "value": "join_benefits",
+              "label": "Bliv medlem og få fordele"
+            },
+            {
+              "value": "become_member",
+              "label": "Bliv medlem"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Tilbud"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_for_logged_in",
+          "label": "Show for logged-in customers",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "show_for_logged_out",
+          "label": "Show for customers that are not logged in",
+          "default": false,
+          "info": "Each toggle controls its own audience. Enable both to show the item to everyone; leave both disabled and the item is hidden from everyone."
+        },
+        {
+          "type": "text",
+          "id": "customer_tag",
+          "label": "Only show for customer tag",
+          "info": "Optional. Example: bronze. Leave empty to ignore tags."
+        },
+        {
+          "type": "text",
+          "id": "customer_metafield_namespace",
+          "label": "Only show for customer metafield namespace",
+          "default": "custom",
+          "info": "Optional. Used with the metafield key below."
+        },
+        {
+          "type": "text",
+          "id": "customer_metafield_key",
+          "label": "Only show for customer metafield key",
+          "info": "Optional. Example: membership. Leave empty to ignore metafields."
+        },
+        {
+          "type": "text",
+          "id": "customer_metafield_value",
+          "label": "Only show when metafield value equals",
+          "info": "Optional. Leave empty to show when the metafield exists and is not blank."
+        },
+        {
+          "type": "color",
+          "id": "background_color",
+          "label": "Background",
+          "default": "#ab2341"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Text color",
+          "default": "#ffffff"
+        }
+      ]
+    }
+  ],
+  "presets": []
+}
+{% endschema %}

@@ -1,0 +1,85 @@
+{%- comment -%}
+  JKL: ekstra data pr. vare i kurven til Klaviyo-hændelsen "JKL Kurv", som
+  /cart.js ikke har: enkeltflaskens normalpris fra prisdataen (variant-metafeltet
+  custom.prices, aktivt land, none_member qty 1) og flaskestørrelsen
+  (custom.volume via jkl-volume, fx "75 cl").
+
+  Normalprisen er den samme, kurv-draweren viser overstreget
+  (snippets/jkl-cart-drawer-items-list.liquid), og bruges som førpris, når den
+  er højere end kurvens pris.
+
+  Hentes af assets/jkl-klaviyo-cart.js via ?section_id=jkl-klaviyo-cart-prices,
+  hver gang kurven sendes. Vises aldrig på siden og kan ikke tilføjes i
+  tema-editoren (ingen presets).
+
+  Desuden "_lines": kurvrabat (rabat på hele kurven, fx automatisk
+  kassepris/medlemspris) fordelt pr. kurvlinje i øre, nøglen er linjens key.
+  Det er alle linjens rabatter minus dem på selve linjen, som final_line_price
+  allerede har trukket fra. Bruges til itemPrice/lineTotal = det, kunden betaler.
+
+  "offer" er prisen, som PDP'en viser den (snippets/pdp-price.liquid,
+  output: 'data'): tilbud, kassepris (minQty) eller medlemspris. "member" er
+  true, når kunden er medlem (bronze), så medlemsprisen gælder.
+
+  Format: { "<variant-id>": { "single": 719, "currency": "SEK", "size": "75 cl",
+              "offer": { "price": 499, "before": 719, "type": "offer", "minQty": 1, "currency": "SEK" },
+              "member": false },
+            "_lines": { "<line-key>": 22000 } }
+{%- endcomment -%}
+<script type="application/json" data-jkl-klaviyo-prices>
+  {
+  "_lines": {
+  {%- for item in cart.items -%}
+    {%- liquid
+      assign jkl_all = 0
+      for a in item.discount_allocations
+        assign jkl_all = jkl_all | plus: a.amount
+      endfor
+      assign jkl_line = 0
+      for a in item.line_level_discount_allocations
+        assign jkl_line = jkl_line | plus: a.amount
+      endfor
+      assign jkl_cart_level = jkl_all | minus: jkl_line | at_least: 0
+    -%}
+    {{ item.key | json }}: {{ jkl_cart_level }}
+    {%- unless forloop.last %},{% endunless -%}
+  {%- endfor -%}
+  }
+  {%- if cart.items.size > 0 %},{% endif -%}
+  {%- for item in cart.items -%}
+    {%- liquid
+      assign jkl_single = nil
+      assign jkl_country = item.variant.metafields.custom.prices.value[localization.country.iso_code]
+      if jkl_country
+        for tier in jkl_country.none_member
+          if tier.qty == 1
+            assign jkl_single = tier.price
+          endif
+        endfor
+      endif
+    -%}
+    {%- capture jkl_size -%}{%- render 'jkl-volume', value: item.product.metafields.custom.volume -%}{%- endcapture -%}
+    {%- assign jkl_size = jkl_size | replace: '&nbsp;', ' ' | strip -%}
+    {%- comment -%} Samme pris som PDP'en viser (tilbud, kassepris, medlemspris). {%- endcomment -%}
+    {%- capture jkl_offer -%}{%- render 'pdp-price', product: item.product, variant: item.variant, output: 'data' -%}{%- endcapture -%}
+    {%- assign jkl_offer = jkl_offer | strip -%}
+    {%- capture jkl_flags -%}{%- render 'jkl-pdp-price-config', variant: item.variant -%}{%- endcapture -%}
+    {%- assign jkl_flags = jkl_flags | strip | split: '|' -%}
+    {{ item.variant_id | append: '' | json }}: {
+      "single": {{ jkl_single | json }},
+      "currency": {{ jkl_country.currency | json }},
+      "size": {% if jkl_size != blank %}{{ jkl_size | json }}{% else %}null{% endif %},
+      "offer": {% if jkl_offer != blank %}{{ jkl_offer }}{% else %}null{% endif %},
+      "member": {% if jkl_flags[3] == '1' %}true{% else %}false{% endif %}
+    }
+    {%- unless forloop.last %},{% endunless -%}
+  {%- endfor -%}
+  }
+</script>
+
+{% schema %}
+{
+  "name": "JKL Klaviyo-priser",
+  "settings": []
+}
+{% endschema %}

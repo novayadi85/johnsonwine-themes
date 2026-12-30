@@ -1,0 +1,186 @@
+{%- comment -%}
+  Renders search results for the drawer.
+  Fetched via Section Rendering API: /search/suggest?section_id=jkl-search-drawer-results
+{%- endcomment -%}
+
+{%- liquid
+  assign products = predictive_search.resources.products
+  assign search_terms = predictive_search.terms | default: predictive_search.query | default: '' | strip | downcase
+-%}
+ 
+<div data-drawer-results>
+  {%- if products.size > 0 -%}
+    <ul class="jkl-search-drawer__products">
+      {%- for product in products -%}
+        {%- assign winery = product.metafields.custom.vendor.value.name | default: product.vendor -%}
+        {%- assign variant = product.selected_or_first_available_variant -%}
+        {%- if search_terms != blank -%}
+          {%- for product_variant in product.variants -%}
+            {%- assign variant_sku = product_variant.sku | default: '' | downcase -%}
+            {%- if variant_sku != blank and variant_sku contains search_terms -%}
+              {%- assign variant = product_variant -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {%- assign vintage = variant.metafields.custom.vintage.value | default: variant.metafields.custom.vintage -%}
+
+        {%- comment -%} Mirrors the headline price + save badge of pdp-price.liquid so
+          the drawer matches the product page. Source: variant custom.prices JSON for
+          the current country. Priority (same as PDP): member price > offer > standard.
+          Mode: bundle (biggest qty tier, jkl.per_bottle + jkl.at_bulk) when
+          show_volume_price, otherwise single (jkl.price_per_bottle). {%- endcomment -%}
+        {%- liquid
+          assign country_code = localization.country.iso_code
+          capture price_flags
+            render 'jkl-pdp-price-config', variant: variant
+          endcapture
+          assign price_flags = price_flags | strip | split: '|'
+          assign show_volume_price = false
+          if price_flags[0] == '1'
+            assign show_volume_price = true
+          endif
+          assign show_member_price = false
+          if price_flags[1] == '1'
+            assign show_member_price = true
+          endif
+          assign sale_field = price_flags[2]
+          assign on_sale_for_all = false
+          if sale_field != blank
+            assign on_sale_for_all = true
+          endif
+          assign member_sale_field = price_flags[4]
+
+          assign prices_data = variant.metafields.custom.prices.value
+          assign country_data = prices_data[country_code]
+          assign currency = country_data.currency
+
+          assign single_tier = nil
+          assign bundle_tier = nil
+          for tier in country_data.none_member
+            if tier.qty == 1
+              assign single_tier = tier
+            else
+              assign bundle_tier = tier
+            endif
+          endfor
+
+          assign member_single_tier = nil
+          assign member_bundle_tier = nil
+          for tier in country_data.member.bronze
+            if tier.qty == 1
+              assign member_single_tier = tier
+            else
+              assign member_bundle_tier = tier
+            endif
+          endfor
+
+          if show_volume_price and bundle_tier
+            assign qty_bulk_size = bundle_tier.qty
+            assign active_tier = bundle_tier
+            assign active_member_tier = member_bundle_tier
+          else
+            assign qty_bulk_size = 1
+            assign active_tier = single_tier
+            assign active_member_tier = member_single_tier
+          endif
+
+          assign has_discount = false
+
+          if show_member_price and active_member_tier
+            assign display_price = active_member_tier.price
+            if member_sale_field != blank
+              assign display_price = active_member_tier[member_sale_field]
+            endif
+            assign save_amount = single_tier.price | minus: display_price | times: qty_bulk_size
+            assign has_discount = true
+          elsif on_sale_for_all and active_tier[sale_field]
+            assign display_price = active_tier[sale_field]
+            assign save_amount = nil
+            if sale_field == 'offer_price'
+              assign save_amount = active_tier.offer_save_amount
+            endif
+            if save_amount == blank
+              assign save_amount = active_tier.price | minus: display_price | times: qty_bulk_size
+            endif
+            assign has_discount = true
+          else
+            assign display_price = active_tier.price
+            if qty_bulk_size > 1
+              assign save_amount = single_tier.price | minus: active_tier.price | times: qty_bulk_size
+              if save_amount > 0
+                assign has_discount = true
+              endif
+            endif
+          endif
+        -%}
+
+        <li>
+          <a href="{{ variant.url | default: product.url }}" class="jkl-search-drawer__product">
+            <div class="jkl-search-drawer__product-image">
+              {%- if product.featured_image -%}
+                <img
+                  src="{{ product.featured_image | image_url: width: 160 }}"
+                  alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                  width="56"
+                  height="80"
+                  loading="lazy">
+              {%- else -%}
+                {%- comment -%} Uden billede vises temaets dummy-flaske. {%- endcomment -%}
+                <img src="{{ 'no-pic.png' | asset_url }}" alt="{{ product.title | escape }}" width="56" height="80" loading="lazy">
+              {%- endif -%}
+            </div>
+
+            <div class="jkl-search-drawer__product-info">
+              {%- comment -%} Tilbudsmaerket staar over producentnavnet. {%- endcomment -%}
+              {%- if on_sale_for_all -%}
+                <span class="badge on-sale jkl-search-drawer__product-badge">{{ 'content.product_badge_sale' | t }}</span>
+              {%- endif -%}
+              {%- if winery != blank -%}
+                <span class="jkl-search-drawer__product-winery">{{ winery }}</span>
+              {%- endif -%}
+              <span class="jkl-search-drawer__product-name">{% render 'jkl-wine-title', title: product.title, vintage: vintage, position: 'after' %}</span>
+            </div>
+
+            <div class="jkl-search-drawer__product-pricing">
+              <div class="jkl-search-drawer__product-price-row">
+                {%- if display_price != nil -%}
+                  <span class="jkl-search-drawer__product-price">{% render 'format-amount', amount: display_price %}</span>
+                  {%- if qty_bulk_size > 1 -%}
+                    <span class="jkl-search-drawer__product-unit">{{ 'jkl.per_bottle' | t }}<br>{{ 'jkl.at_bulk' | t: count: qty_bulk_size }}</span>
+                  {%- else -%}
+                    <span class="jkl-search-drawer__product-unit">{{ 'jkl.price_per_bottle' | t }}</span>
+                  {%- endif -%}
+                {%- else -%}
+                  <span class="jkl-search-drawer__product-price">{{ product.price_min | money }}</span>
+                  <span class="jkl-search-drawer__product-unit">{{ 'jkl.price_per_bottle' | t }}</span>
+                {%- endif -%}
+              </div>
+              {%- if has_discount -%}
+                {%- assign save_currency = currency -%}
+                {%- case currency -%}{%- when 'SEK', 'DKK', 'NOK' -%}{%- assign save_currency = 'kr' -%}{%- endcase -%}
+                <span class="save-badge">{{ 'jkl.save' | t }} {% render 'format-amount', amount: save_amount %} {{ save_currency | downcase }}</span>
+              {%- endif -%}
+            </div>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+    {%- comment -%}
+      Link to the full results page. The query params mirror the hidden inputs on
+      the header search forms (jkl-header.liquid), so the drawer and a submitted
+      form land on the same result set. Sits inside [data-drawer-results] because
+      jkl-search-drawer.js injects only that element's innerHTML.
+    {%- endcomment -%}
+    <a class="jkl-search-drawer__view-all"
+      href="{{ routes.search_url }}?q={{ predictive_search.terms | url_encode }}&amp;type=product&amp;options[prefix]=last">
+      {{- 'actions.view_all' | t -}}
+    </a>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "JKL Search Drawer Results"
+}
+{% endschema %}

@@ -1,0 +1,973 @@
+{%- assign variant = product.selected_or_first_available_variant -%}
+
+{%- assign vendor = product.metafields.custom.vendor.value.name -%}
+{%- assign vendor_link = product.metafields.custom.vendor.value.vendor_collection.value.url -%}
+
+{%- assign country = product.metafields.custom.country.value.h1 | default: product.metafields.custom.country.value.name -%}
+{%- assign country_link = product.metafields.custom.country.value.collection.value.url -%}
+
+{%- assign region = product.metafields.custom.region.value.h1 | default: product.metafields.custom.region.value.name -%}
+{%- assign region_link = product.metafields.custom.region.value.collection.value.url -%}
+
+{%- assign subregion = product.metafields.custom.sub_region.value.h1 | default: product.metafields.custom.sub_region.value.name -%}
+{%- assign subregion_link = product.metafields.custom.sub_region.value.collection.value.url -%}
+
+{%- assign district = product.metafields.custom.district.value.h1 | default: product.metafields.custom.district.value.name -%}
+{%- assign district_link = product.metafields.custom.district.value.collection.value.url -%}
+
+{%- assign wine_type = product.metafields.custom.type.value.h1 | default: product.metafields.custom.type.value.type -%}
+{%- assign wine_type_link = product.metafields.custom.type.value.collection.value.url -%}
+{%- assign size = product.metafields.custom.volume -%}
+{%- liquid
+  # Storflasker navngives i produkttitlen; standardflasken på 75 CL nævnes ikke.
+  assign size_cl = size | plus: 0
+  assign bottle_size_label = ''
+  if size_cl == 150
+    assign bottle_size_label = 'Magnum'
+  endif
+-%}
+
+{%- assign vintage = variant.metafields.custom.vintage -%}
+{%- liquid
+  # Aargang 0 betyder non-vintage. Kun visningen aendres; vintage sendes
+  # videre uaendret til bl.a. jkl-member-popup.
+  assign vintage_label = vintage | append: ''
+  if vintage_label == '0'
+    assign vintage_label = 'NV'
+  endif
+
+  # Raa aargang som streng. Anmeldelserne sammenlignes med den: en anmeldelse
+  # af samme aargang som den viste vin faar ingen aargangslinje, kun de
+  # afvigende gor. Skal vaere den raa vaerdi og ikke vintage_label, saa en
+  # NV-vin sammenlignes paa '0' ligesom anmeldelsen selv.
+  assign product_vintage = vintage | append: '' | strip
+-%}
+{%- assign alcohol_percentage = variant.metafields.custom.alcohol_percentage -%}
+{%- assign serving_temperature = variant.metafields.custom.serving_temperature -%}
+
+{%- assign dry_sweet_number = variant.metafields.custom.taste_profile_dry_sweet -%}
+
+{%- assign short_description = variant.metafields.custom.short_description -%}
+{%- assign description_headline = variant.metafields.custom.description_headline -%}
+{%- assign description = variant.metafields.custom.description -%}
+
+{%- if dry_sweet_number == 1 -%}
+  {%- assign dry_sweet_number = 10 -%}
+{%- elsif dry_sweet_number == 2 -%}
+  {%- assign dry_sweet_number = 35 -%}
+{%- elsif dry_sweet_number == 3 -%}
+  {%- assign dry_sweet_number = 50 -%}
+{%- elsif dry_sweet_number == 4 -%}
+  {%- assign dry_sweet_number = 75 -%}
+{%- elsif dry_sweet_number == 5 -%}
+  {%- assign dry_sweet_number = 90 -%}
+{%- endif -%}
+
+{%- assign soft_tannin_number = variant.metafields.custom.taste_profile_soft_tannin -%}
+
+{%- if soft_tannin_number == 1 -%}
+  {%- assign soft_tannin_number = 10 -%}
+{%- elsif soft_tannin_number == 2 -%}
+  {%- assign soft_tannin_number = 35 -%}
+{%- elsif soft_tannin_number == 3 -%}
+  {%- assign soft_tannin_number = 50 -%}
+{%- elsif soft_tannin_number == 4 -%}
+  {%- assign soft_tannin_number = 75 -%}
+{%- elsif soft_tannin_number == 5 -%}
+  {%- assign soft_tannin_number = 90 -%}
+{%- endif -%}
+
+{%- assign light_strong_number = variant.metafields.custom.taste_profile_light_strong -%}
+
+{%- if light_strong_number == 1 -%}
+  {%- assign light_strong_number = 10 -%}
+{%- elsif light_strong_number == 2 -%}
+  {%- assign light_strong_number = 35 -%}
+{%- elsif light_strong_number == 3 -%}
+  {%- assign light_strong_number = 50 -%}
+{%- elsif light_strong_number == 4 -%}
+  {%- assign light_strong_number = 75 -%}
+{%- elsif light_strong_number == 5 -%}
+  {%- assign light_strong_number = 90 -%}
+{%- endif -%}
+
+{%- assign acid_number = variant.metafields.custom.taste_profile_low_acid_high_acid -%}
+
+{%- if acid_number == 1 -%}
+  {%- assign acid_number = 10 -%}
+{%- elsif acid_number == 2 -%}
+  {%- assign acid_number = 35 -%}
+{%- elsif acid_number == 3 -%}
+  {%- assign acid_number = 50 -%}
+{%- elsif acid_number == 4 -%}
+  {%- assign acid_number = 75 -%}
+{%- elsif acid_number == 5 -%}
+  {%- assign acid_number = 90 -%}
+{%- endif -%}
+
+{%- assign fruit_number = variant.metafields.custom.taste_profile_light_fruit_much_fruit -%}
+
+{%- if fruit_number == 1 -%}
+  {%- assign fruit_number = 10 -%}
+{%- elsif fruit_number == 2 -%}
+  {%- assign fruit_number = 35 -%}
+{%- elsif fruit_number == 3 -%}
+  {%- assign fruit_number = 50 -%}
+{%- elsif fruit_number == 4 -%}
+  {%- assign fruit_number = 75 -%}
+{%- elsif fruit_number == 5 -%}
+  {%- assign fruit_number = 90 -%}
+{%- endif -%}
+
+{% render 'jkl-pdp-schema', product: product %}
+
+{%- assign product_wsi = product.metafields.custom.wsi -%}
+{%- liquid
+  # Årgangsvælgeren grupperes på WSI (samme vendor + vinnavn), ikke på Shopify-varianter:
+  # søskendeårgange og -flaskestørrelser ligger som separate produkter.
+  assign wsi_object = product_wsi.value
+  assign wsi_variants = wsi_object.variants.value | default: wsi_object.variants
+  if wsi_variants == blank
+    assign wsi_variants = product.variants
+  endif
+-%}
+{%- liquid
+  # Reviews laeses fra produktets eget felt custom.reviews (liste af review-
+  # metaobjekter), som Price Cockpit/bridge-appen udfylder. Tidligere blev alle
+  # reviews gennemsoegt via shop.metaobjects.reviews.values, men Shopify giver kun
+  # temaet de foerste 50 — med 300+ reviews forsvandt mange (fx WinesCritic.com
+  # paa Tedeschi Capitel Monte Olmi).
+  # Bridge-appen gemmer listen paa varianten (aargangen), naar feltet findes
+  # dér, ellers paa produktet — derfor variant foerst.
+  assign review_variant = product.selected_or_first_available_variant
+  assign matching_reviews = review_variant.metafields.custom.reviews.value
+  if matching_reviews == blank
+    assign matching_reviews = product.metafields.custom.reviews.value
+  endif
+  # Feltets vaerdi er en liste-drop, ikke et rigtigt array — slice/concat i
+  # sorteringen nedenfor kraever et array, saa den kopieres over i et.
+  assign empty_reviews = '' | split: ','
+  if matching_reviews == blank
+    assign matching_reviews = empty_reviews
+  else
+    assign matching_reviews = matching_reviews | concat: empty_reviews
+  endif
+
+  # Supplement: aeldre reviews, der kun peger paa vinen (wsi_object) og ikke
+  # staar i feltet, findes stadig via den gamle soegning (begraenset til Shopifys
+  # foerste 50 reviews). Dubletter fjernes i sorteringen nedenfor.
+  assign legacy_wsi_handle = wsi_object.system.handle
+  assign legacy_seed = blank
+  if legacy_wsi_handle != blank
+    for review in shop.metaobjects.reviews.values
+      if review.wsi_object.value.system.handle == legacy_wsi_handle
+        assign legacy_seed = review
+        break
+      endif
+    endfor
+  endif
+  if legacy_seed != blank
+    assign legacy_reviews = shop.metaobjects.reviews.values | where: 'wsi_object', legacy_seed.wsi_object
+    assign matching_reviews = matching_reviews | concat: legacy_reviews
+  endif
+
+  # Bedste anmeldelse altid foerst. sort: 'reviewscore' sorterer som tekst
+  # ("100" < "99") og blander skalaer, saa der bygges en noegle pr. review:
+  # normaliseret score (100-skala) med faste cifre + position + handle. Noeglerne
+  # sorteres faldende, og listen bygges op igen i den raekkefoelge. Samme handle
+  # medtages kun een gang (feltet og den gamle soegning kan give det samme review).
+  assign review_sort_keys = ''
+  for review in matching_reviews
+    assign sort_score = review.reviewscore.value | default: review.reviewscore | plus: 0
+    assign sort_type = review.reviewtype.value | default: review.reviewtype | default: 'Points (value 0 to 100)' | handleize
+    if sort_type contains 'star'
+      assign sort_score = sort_score | times: 100.0 | divided_by: 6
+    elsif sort_type contains '20'
+      assign sort_score = sort_score | times: 5
+    endif
+    assign sort_num = sort_score | times: 10 | round | plus: 100000
+    assign sort_pos = 999 | minus: forloop.index0 | plus: 1000
+    assign review_sort_keys = review_sort_keys | append: sort_num | append: '|' | append: sort_pos | append: '|' | append: forloop.index0 | append: '|' | append: review.system.handle | append: ','
+  endfor
+  assign review_sort_keys = review_sort_keys | split: ',' | sort | reverse
+  assign sorted_reviews = '' | split: ','
+  assign seen_review_handles = ','
+  for sort_key in review_sort_keys
+    assign sort_parts = sort_key | split: '|'
+    assign sort_handle_key = ',' | append: sort_parts[3] | append: ','
+    unless seen_review_handles contains sort_handle_key
+      assign sort_index = sort_parts[2] | plus: 0
+      assign sort_one = matching_reviews | slice: sort_index, 1
+      assign sorted_reviews = sorted_reviews | concat: sort_one
+      assign seen_review_handles = seen_review_handles | append: sort_parts[3] | append: ','
+    endunless
+  endfor
+  assign matching_reviews = sorted_reviews
+
+  comment
+    Højeste bedømmelse normaliseret til en 100-skala — samme udregning som
+    snippets/jkl-product-card.liquid, så Topanmeldt-badget udløses ens de to
+    steder. Sorteringen ovenfor kan ikke bruges, da den sammenligner rå scores
+    på tværs af stjerne-, 20-punkts- og point-skalaer.
+  endcomment
+  assign top_review_score = 0
+  for review in matching_reviews
+    assign review_score = review.reviewscore.value | default: review.reviewscore | plus: 0
+    assign review_type = review.reviewtype.value | default: review.reviewtype | default: 'Points (value 0 to 100)'
+    assign review_type_handle = review_type | handleize
+    if review_type_handle contains 'star'
+      assign normalized_review_score = review_score | times: 100 | divided_by: 6
+    elsif review_type_handle contains '20'
+      assign normalized_review_score = review_score | times: 5
+    else
+      assign normalized_review_score = review_score
+    endif
+    if normalized_review_score > top_review_score
+      assign top_review_score = normalized_review_score
+    endif
+  endfor
+-%}
+
+{%- comment -%}
+  Smagekasser are photographed as a case rather than a single bottle, so the PDP
+  image gets less height. Resolved here rather than at the <img> further down,
+  so the debug panel and the image cannot disagree.
+
+  Keyed on the product type, matched downcased and stripped so 'Smagekasse' or
+  ' smagekasse ' from the admin still counts.
+{%- endcomment -%}
+{%- liquid
+  assign product_type_key = product.type | downcase | strip
+  assign is_bundle = false
+  if product_type_key == 'smagekasse'
+    assign is_bundle = true
+  endif
+
+  assign pdp_image_height = 600
+  assign pdp_image_modifier = ''
+  if is_bundle
+    assign pdp_image_height = 500
+    assign pdp_image_modifier = ' pdp-product-image--bundle'
+  endif
+-%}
+
+
+
+
+
+<!-- === PDP Top === -->
+<section class="pdp-top">
+  <div class="breadcrumbs">
+    <a href="/collections/all">{{ 'jkl.all_wines' | t }}</a> / 
+    {%- comment -%}
+      Led uden link udelades, ligesom i seo-schema-breadcrumbs.liquid.
+    {%- endcomment -%}
+    {% if country != blank and country_link != blank %}
+      <a href="{{ country_link }}">{{ country }}</a> /
+    {% endif %}
+    {% if region != blank and region_link != blank %}
+      <a href="{{ region_link }}">{{ region }}</a> /
+    {% endif %}
+    {% if subregion != blank and subregion_link != blank %}
+      <a href="{{ subregion_link }}">{{ subregion }}</a> /
+    {% endif %}
+    {% if district != blank and district_link != blank %}
+      <a href="{{ district_link }}">{{ district }}</a> /
+    {% endif %}
+    {% render 'jkl-wine-title', title: product.title, vintage: variant.option1, suffix: bottle_size_label %}
+  </div>
+  <div class="pdp-top-left">
+    <div class="pdp-meta">
+      {%- comment -%}
+        Medlems- og tilbudsbadges, og baandet under flasken, foelger samme
+        afgoerelse som prisblokken (custom.price_config pr. land).
+      {%- endcomment -%}
+      {%- capture pdp_price_flags %}{% render 'jkl-pdp-price-config', variant: variant %}{% endcapture -%}
+      {%- assign pdp_price_flags = pdp_price_flags | strip | split: '|' -%}
+      <div class="pdp-badges">
+        {%- comment -%}
+          Modsat prisblokken, hvor medlemspris slår tilbud, kan begge badges vises her.
+        {%- endcomment -%}
+        {%- if pdp_price_flags[1] == '1' -%}
+          <span class="badge member">{{ 'jkl.badge_member_price' | t }}</span>
+        {%- endif -%}
+        {%- if pdp_price_flags[2] != blank or pdp_price_flags[4] != blank -%}
+          <span class="badge on-sale">{{ 'content.product_badge_sale' | t }}</span>
+        {%- endif -%}
+        {%- if top_review_score >= 94 -%}
+          <span class="badge">{{ 'jkl.badge_top_rated' | t }}</span>
+        {%- endif -%}
+        {%- if region != blank -%}
+          <span class="badge">{{ region }}</span>
+        {%- endif -%}
+      </div>
+      <div class="pdp-ratings">
+        {%- comment -%}
+          Toppen viser kun anmeldelser af denne aargang (eller uden aargang / 0 =
+          non-vintage) — de bedste tre, da listen allerede er sorteret. Andre
+          aargange vises stadig nederst med "Aargang …".
+        {%- endcomment -%}
+        {%- assign top_ratings_shown = 0 -%}
+        {%- for review in matching_reviews -%}
+          {%- assign top_review_vintage = review.vintage | append: '' | strip -%}
+          {%- if top_review_vintage != blank and top_review_vintage != '0' and top_review_vintage != product_vintage -%}
+            {%- continue -%}
+          {%- endif -%}
+          {%- if top_ratings_shown >= 3 -%}{%- break -%}{%- endif -%}
+          {%- assign top_ratings_shown = top_ratings_shown | plus: 1 -%}
+          {%- comment -%}
+            Anmeldelses-medalje: score, streg, skala og kritiker i en cirkel.
+            JKL Fine Wines' egne anmeldelser faar navnet buet langs kanten.
+          {%- endcomment -%}
+          {%- capture medal_score %}{% render 'jkl-review-display', review: review, part: 'score' %}{% endcapture -%}
+          {%- capture medal_max %}{% render 'jkl-review-display', review: review, part: 'max' %}{% endcapture -%}
+          {%- assign medal_score = medal_score | strip -%}
+          {%- assign medal_max = medal_max | strip -%}
+          {%- assign medal_critic = review.reviewer.value.showing_name | default: review.reviewer.value.name | strip -%}
+          {%- assign medal_critic_check = medal_critic | downcase -%}
+          {%- assign medal_curved = false -%}
+          {%- if medal_critic_check contains 'jkl fine wines' -%}{%- assign medal_curved = true -%}{%- endif -%}
+          <div class="pdp-rating-medal{% if medal_curved %} pdp-rating-medal--curved{% endif %}" role="img" aria-label="{{ medal_score }} / {{ medal_max }} – {{ medal_critic | escape }}">
+            <div class="pdp-rating-medal__circle" aria-hidden="true">
+              <span class="pdp-rating-medal__score">{{ medal_score }}</span>
+              <span class="pdp-rating-medal__max">{{ medal_max }}</span>
+              {%- if medal_curved -%}
+                <svg class="pdp-rating-medal__arc" viewBox="0 0 100 100" focusable="false">
+                  <path id="medal-arc-{{ review.system.handle }}" d="M 17 52 A 33 33 0 0 0 83 52" fill="none"></path>
+                  <text><textPath href="#medal-arc-{{ review.system.handle }}" startOffset="50%" text-anchor="middle">{{ medal_critic | escape }}</textPath></text>
+                </svg>
+              {%- endif -%}
+            </div>
+            {%- unless medal_curved -%}
+              <span class="pdp-rating-medal__critic" aria-hidden="true">{{ medal_critic }}</span>
+            {%- endunless -%}
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+    {%- if pdp_price_flags[1] == '1' -%}
+      <div class="member-banner">{% for i in (1..8) %}{{ 'jkl.badge_member_price' | t }}{% unless forloop.last %} - {% endunless %}{% endfor %}</div>
+    {%- endif -%}
+    <div class="pdp-bottle-shadow"></div>
+    {%- comment -%}
+      Samme tilbuds-sticker og procent som paa PLP-kortet. Sektionen hentes igen
+      ved skift af aargang/stoerrelse, saa stickeren foelger den valgte variant.
+    {%- endcomment -%}
+    {% render 'jkl-product-sticker-offer', variant: variant %}
+    {%- if product.featured_image -%}
+      {%- liquid
+        # is_bundle / pdp_image_height are resolved at the top of this section,
+        # next to the debug panel that reports them.
+        assign image = product.featured_image
+        assign desktop_height = pdp_image_height
+
+        # times: 1.0 first, so the division is float and not truncated — same as
+        # the 600.0 this used to hardcode.
+        assign desktop_height_float = desktop_height | times: 1.0
+        assign desktop_width = image.width | times: desktop_height_float | divided_by: image.height | round
+      -%}
+
+      <img class="pdp-product-image{{ pdp_image_modifier }}" src="{{ product.featured_image | image_url: height: desktop_height }}" alt="{{ product.title }}" width="{{ desktop_width }}" height="{{ desktop_height }}">
+    {%- else -%}
+      {%- comment -%}
+        Uden produktbillede vises temaets placeholder. asset_url giver den rigtige
+        CDN-sti for det aktive tema, saa den ikke knaekker hvis temaet kopieres.
+      {%- endcomment -%}
+      <img class="pdp-product-image" src="{{ 'no-pic.png' | asset_url }}" alt="{{ product.title }}">
+    {%- endif -%}
+    <a href="#" class="pdp-wishlist" aria-label="Wishlist">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+      </svg>
+    </a>
+  </div>
+  <div class="pdp-top-right">
+    <div class="pdp-right-content">
+      <p class="pdp-winery">
+        <span class="pdp-winery-name">
+          {%- if vendor_link != blank -%}
+            <a href="{{ vendor_link }}">{{ vendor }}</a>
+          {%- else -%}
+            {{ vendor }}
+          {%- endif -%}
+        </span>
+        {%- comment -%}
+          SPARA-badge yderst til hoejre paa producentlinjen, som paa PLP-kortet.
+          Snippet'en skriver kun noget ud naar der er en besparelse, og CSS'en
+          skjuler den over 768px. Serverrenderet med vilje: aargangsvaelgeren
+          nedenfor udskifter hele sektionen, saa et JS-flyttet badge ville
+          hoppe tilbage i prisblokken ved aargangsskift.
+        {%- endcomment -%}
+        {% render 'jkl-pdp-save-badge', variant: variant %}
+      </p>
+      <h1 class="pdp-product-name">
+        {% render 'jkl-wine-title', title: product.title, vintage: variant.option1, suffix: bottle_size_label %}
+      </h1>
+      {%- if wsi_variants.size > 1 -%}
+        <div class="pdp-vintage-selector" data-section-id="{{ section.id }}">
+          {%- comment -%}
+            To gennemløb: den aktive variant renderes først, resten bagefter i deres
+            oprindelige rækkefølge. Holder knap-markup ét sted i stedet for duplikeret.
+          {%- endcomment -%}
+          {%- for pass in (1..2) -%}
+          {%- for product_variant in wsi_variants -%}
+            {%- if pass == 1 and product_variant.id != variant.id -%}{%- continue -%}{%- endif -%}
+            {%- if pass == 2 and product_variant.id == variant.id -%}{%- continue -%}{%- endif -%}
+            {%- liquid
+              assign variant_label = product_variant.title | replace: ' / ', ' &middot; '
+              if product_variant.title == 'Default Title'
+                assign variant_label = product_variant.metafields.custom.vintage.value | default: product_variant.metafields.custom.vintage | default: product_variant.option1
+              endif
+
+              # Flaskestørrelsen ligger på produktet, ikke varianten — samme WSI kan rumme
+              # flere størrelser af samme årgang, som ellers ville få identiske knapper.
+              assign variant_volume = product_variant.product.metafields.custom.volume.value | default: product_variant.product.metafields.custom.volume
+              assign variant_volume_cl = variant_volume | plus: 0
+            -%}
+            {%- comment -%}
+              jkl-volume normaliserer enheden, saa knappen ikke arver et "cl" fra
+              selve metafeltet og ender med "100 cl CL". Fanget udenfor liquid-tagget,
+              fordi render skal have sit output i en capture.
+            {%- endcomment -%}
+            {%- capture volume_label -%}
+              {%- if variant_volume_cl == 150 -%}
+                Magnum
+              {%- elsif variant_volume_cl > 0 and variant_volume_cl != 75 -%}
+                {%- render 'jkl-volume', value: variant_volume -%}
+              {%- endif -%}
+            {%- endcapture -%}
+            {%- liquid
+              assign volume_label = volume_label | strip
+              if volume_label != ''
+                assign variant_label = variant_label | append: ' - ' | append: volume_label
+              endif
+            -%}
+            <button
+              type="button"
+              class="pdp-vintage-btn{% if product_variant.id == variant.id %} active{% endif %}"
+              data-variant-id="{{ product_variant.id }}"
+              data-variant-url="{{ product_variant.url }}"
+              data-variant-available="{{ product_variant.available }}"
+              aria-pressed="{% if product_variant.id == variant.id %}true{% else %}false{% endif %}"
+            >
+              {{ variant_label }}
+            </button>
+          {%- endfor -%}
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+      
+      {%- if short_description != blank -%}
+        <div class="pdp-description">
+          {{ short_description }}
+        </div>
+        <a href="#pdp-the-wine" class="pdp-read-more">{{ 'jkl.read_more' | t }}</a>
+      {%- endif -%}
+      
+      {% render 'pdp-price', variant: variant %}
+
+      {%- comment -%} 
+        Uden prisdata for det aktive land udelades hele købsblokken — både antalsvælger
+        og knap. Shopify bundle-produkter må dog bruge native variant.price som fallback.
+        Årgangsvælgerens JS tåler at formularen mangler, den tjekker for null.
+      {%- endcomment -%}
+      {%- capture price_available %}{% render 'jkl-price-available', variant: variant, allow_native_bundle: true %}{% endcapture -%}
+      {%- assign price_available = price_available | strip -%}
+      {%- comment -%} Købsblokken skjules også, når markedet ikke er åbent for salg
+        (metaobjektet Markets › Åben for salg i admin, se jkl-market). {%- endcomment -%}
+      {%- capture jkl_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+      {%- assign jkl_market = jkl_market | strip | split: '|' -%}
+      {%- if price_available != blank and jkl_market[1] == '1' -%}
+        {%- comment -%} section.id med i id'et, så PDP-formularen ikke kan kollidere
+          med et produktkort eller en anden sektion på samme side. {%- endcomment -%}
+        {%- assign pdp_form_id = 'jkl-product-form-' | append: section.id -%}
+        {%- form 'product', product, id: pdp_form_id -%}
+          <input type="hidden" name="id" value="{{ variant.id }}">
+          <div class="pdp-actions">
+            <div class="pdp-quantity-selector">
+              <button type="button" class="pdp-qty-btn" onclick="var v=this.nextElementSibling;v.value=Math.max(1,parseInt(v.value)-1)">-</button>
+              <input type="number" name="quantity" value="{% render 'qty-bulk-size', variant: variant %}" min="1" class="pdp-qty-value">
+              <button type="button" class="pdp-qty-btn" onclick="var v=this.previousElementSibling;v.value=parseInt(v.value)+1">+</button>
+            </div>
+            <button type="submit" class="pdp-add-to-basket"
+              data-logged-in="{% if customer %}true{% else %}false{% endif %}"
+              {% unless variant.available %}disabled{% endunless %}>
+              {%- if variant.available -%}{{ 'actions.add_to_cart' | t }} {%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}
+            </button>
+          </div>
+        {%- endform -%}
+      {%- elsif jkl_market[1] != '1' -%}
+        {%- comment -%} Landet er ikke åbent for salg: knappen åbner "Vi åbner
+          snart"-modalen (jkl-coming-soon-modal) i stedet for at lægge i kurv.
+          Egen klasse, så medlemspopuppens script ikke tager den for købsknappen. {%- endcomment -%}
+        <div class="pdp-actions">
+          <button type="button" class="jkl-soon-pdp-btn" data-jkl-soon-open>{{ 'jkl.coming_soon.card_button' | t }}</button>
+        </div>
+      {%- endif -%}
+
+      {%- comment -%}
+        Udsolgt-knappen bliver staaende disabled, saa lagerstatus stadig er
+        tydelig — notifikationsknappen ligger under den. Den staar udenfor
+        price_available-blokken, saa den ogsaa vises paa en vare uden prisdata
+        for landet, hvor hele koebsblokken udelades.
+      {%- endcomment -%}
+      {%- comment -%} Ikke i lande, der er lukket for salg — dér står "Vi åbner
+        snart – få besked" i stedet (jkl_market er slået op ovenfor). {%- endcomment -%}
+      {%- unless variant.available or jkl_market[1] != '1' -%}
+        {% render 'jkl-back-in-stock', part: 'button' %}
+      {%- endunless -%}
+
+      {%- comment -%}
+        Add-to-cart is handled globally by snippets/jkl-cart-drawer.liquid:
+        it intercepts the /cart/add submit, adds via AJAX, re-renders the drawer and opens it.
+      {%- endcomment -%}
+      <div class="pdp-delivery-info">
+        {%- comment -%} Samme flueben og farve som medlemsfordelene (jkl-member-benefits). {%- endcomment -%}
+        {%- capture delivery_check -%}
+          <svg class="jkl-member-benefits__check pdp-delivery-check" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+            <path d="M3 8.5 6.5 12 13 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        {%- endcapture -%}
+        {%- comment -%}
+          Egen tekst her — 'jkl.fast_delivery' / '_desc' bruges ogsaa i
+          annonceringsbjaelken i headeren og skal ikke aendres med.
+        {%- endcomment -%}
+        <div class="pdp-delivery-item pdp-delivery-item--full">
+          {{ delivery_check }}
+          <span class="pdp-delivery-desc">{{ 'jkl.delivery_working_days' | t }}</span>
+        </div>
+        {%- comment -%}
+          "Fri retur inom 14 dagar" er fjernet: koebsvilkaarene siger, at kunden
+          selv betaler returfragten ved fortrydelse (MakesYouLocal-review).
+        {%- endcomment -%}
+        {%- comment -%}
+          Klarna og Swish findes kun paa den svenske butik, saa linjen styres af
+          domaenet (jklfinewines.se), ikke af sproget.
+        {%- endcomment -%}
+        {%- if request.host contains 'jklfinewines.se' -%}
+          <div class="pdp-delivery-item pdp-delivery-item--full">
+            {{ delivery_check }}
+            <span class="pdp-delivery-desc">{{ 'jkl.easy_payment_klarna_swish' | t }}</span>
+          </div>
+        {%- endif -%}
+        {%- comment -%}
+          Afgiftsoplysningen har ingen titelkolonne — fuldbredde-raekke, saa
+          saetningen ikke brydes unodigt.
+        {%- endcomment -%}
+        <div class="pdp-delivery-item pdp-delivery-item--full">
+          {{ delivery_check }}
+          {%- comment -%} Landets navn kommer fra Shopify (kundens land, på kundens
+            sprog), så teksten passer til det marked, der handles i. {%- endcomment -%}
+          <span class="pdp-delivery-desc">{{ 'jkl.tax_included_in_country' | t: country: localization.country.name }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- === Notes Section === -->
+{%- comment -%}
+  Duft- og smagsnoter hoerer til en enkelt vin. En smagekasse rummer flere
+  forskellige, saa hverken aromabeskrivelsen, anmeldelserne eller sliderne
+  siger noget meningsfuldt om kassen — sektionen udelades helt.
+  is_bundle saettes hoejere oppe ud fra product.type.
+{%- endcomment -%}
+{%- unless is_bundle -%}
+<section class="pdp-notes bg-cream-color color-green-coal">
+  <div class="pdp-notes-left">
+    {%- comment -%}
+      Duftnoter vises nu som løbende tekst fra variantmetafeltet custom.aromas_summery.
+      Det tidligere tag-loop over custom.aromas er bevaret herunder, hvis vi skal tilbage til det.
+
+      {%- assign aromas = variant.metafields.custom.aromas.value -%}
+      {%- if aromas != blank -%}
+        <h2 class="pdp-notes-title">{{ 'jkl.scent_notes' | t }}</h2>
+        <div class="pdp-scent-tags">
+          {%- for aroma in aromas -%}
+            <span class="pdp-scent-tag">{{ aroma.type | strip_newlines | strip }}</span>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    {%- endcomment -%}
+    {%- assign aromas_summery = variant.metafields.custom.aromas_summery.value | default: variant.metafields.custom.aromas_summery -%}
+    {%- if aromas_summery != blank -%}
+      <h2 class="pdp-notes-title">{{ 'jkl.scent_notes' | t }}</h2>
+      <div class="pdp-scent-summary">{{ aromas_summery }}</div>
+    {%- endif -%}
+    {%- if matching_reviews.size > 0 -%}
+      <h2 class="pdp-notes-title">{{ 'jkl.reviews' | t }}</h2>
+      <div class="pdp-reviews-tags">
+        {%- for review in matching_reviews -%}
+          <span class="pdp-scent-tag"><span class="pdp-rating-score">{% render 'jkl-review-display', review: review, part: 'label' %}</span><br><span class="pdp-rating-source">{{ review.reviewer.value.showing_name | default: review.reviewer.value.name }}</span></span>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+  <div class="pdp-notes-right">
+    <h2 class="pdp-notes-title">{{ 'jkl.tasting_notes' | t }}</h2>
+    <div class="pdp-tasting-sliders">
+      {%- if dry_sweet_number != blank and dry_sweet_number != 0 -%}
+        <div class="pdp-slider">
+          <div class="pdp-slider-labels"><span>{{ 'jkl.tasting_notes_dry' | t }}</span><span>{{ 'jkl.tasting_notes_sweet' | t }}</span></div>
+          <div class="pdp-slider-track"><div class="pdp-slider-marker" style="left: {{dry_sweet_number}}%"></div></div>
+        </div>
+      {%- endif -%}
+      {%- if light_strong_number != blank and light_strong_number != 0 -%}
+        <div class="pdp-slider">
+          <div class="pdp-slider-labels"><span>{{ 'jkl.tasting_notes_light_bodied' | t }}</span><span>{{ 'jkl.tasting_notes_full_bodied' | t }}</span></div>
+          <div class="pdp-slider-track"><div class="pdp-slider-marker" style="left: {{ light_strong_number }}%"></div></div>
+        </div>
+      {%- endif -%}
+      {%- if soft_tannin_number != blank and soft_tannin_number != 0 -%}
+        <div class="pdp-slider">
+          <div class="pdp-slider-labels"><span>{{ 'jkl.tasting_notes_smooth' | t }}</span><span>{{ 'jkl.tasting_notes_tannic' | t}}</span></div>
+          <div class="pdp-slider-track"><div class="pdp-slider-marker" style="left: {{ soft_tannin_number }}%"></div></div>
+        </div>
+      {%- endif -%}
+      {%- if acid_number != blank and acid_number != 0 -%}
+        <div class="pdp-slider">
+          <div class="pdp-slider-labels"><span>{{ 'jkl.tasting_notes_acidic_low' | t }}</span><span>{{ 'jkl.tasting_notes_acidic_heigh' | t }}</span></div>
+          <div class="pdp-slider-track"><div class="pdp-slider-marker" style="left: {{ acid_number }}%"></div></div>
+        </div>
+      {%- endif -%}
+      {%- if fruit_number != blank and fruit_number != 0 -%}
+        <div class="pdp-slider">
+          <div class="pdp-slider-labels"><span>{{ 'jkl.tasting_notes_friut_low' | t }}</span><span>{{ 'jkl.tasting_notes_friut_heigh' | t }}</span></div>
+          <div class="pdp-slider-track"><div class="pdp-slider-marker" style="left: {{ fruit_number }}%"></div></div>
+        </div>
+      {%- endif -%}
+    </div>
+    {% comment %}
+    <div class="pdp-profile-match">
+      <div class="pdp-profile-icon" style="background:var(--color-green-coal);"></div>
+      <p>There's a <strong>88% match</strong> with <span class="pdp-profile-link">your tasting profile</span></p>
+    </div>
+    {% endcomment %}
+  </div>
+</section>
+{%- endunless -%}
+
+<!-- === PDP Facts === -->
+<section class="pdp-facts bg-burgundy color-cream">
+  <div class="pdp-facts-grid">
+    {%- if wine_type != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.type' | t }}</span><span class="pdp-fact-value">{%- if wine_type_link != blank -%}<a href="{{ wine_type_link }}">{{ wine_type }}</a>{%- else -%}{{ wine_type }}{%- endif -%}</span></div>
+    {%- endif -%}
+    {%- if vintage != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.vintage' | t }}</span><span class="pdp-fact-value">{{ vintage_label }}</span></div>
+    {%- endif -%}
+    {%- if size != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.size' | t }}</span><span class="pdp-fact-value">{% render 'jkl-volume', value: size %}</span></div>
+    {%- endif -%}
+    {%- if alcohol_percentage != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.alcohol' | t }}</span><span class="pdp-fact-value">{% render 'jkl-alcohol', value: alcohol_percentage %}</span></div>
+    {%- endif -%}
+    {%- if country != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.country' | t }}</span><span class="pdp-fact-value">{%- if country_link != blank -%}<a href="{{ country_link }}">{{ country }}</a>{%- else -%}{{ country }}{%- endif -%}</span></div>
+    {%- endif -%}
+    {%- if region != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.region' | t }}</span><span class="pdp-fact-value">{%- if region_link != blank -%}<a href="{{ region_link }}">{{ region }}</a>{%- else -%}{{ region }}{%- endif -%}</span></div>
+    {%- endif -%}
+    {%- if subregion != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.sub_region' | t }}</span><span class="pdp-fact-value">{%- if subregion_link != blank -%}<a href="{{ subregion_link }}">{{ subregion }}</a>{%- else -%}{{ subregion }}{%- endif -%}</span></div>
+    {%- endif -%}
+    {%- if district != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.district' | t }}</span><span class="pdp-fact-value">{%- if district_link != blank -%}<a href="{{ district_link }}">{{ district }}</a>{%- else -%}{{ district }}{%- endif -%}</span></div>
+    {%- endif -%}
+    {%- if serving_temperature != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.serve_temp' | t }}</span><span class="pdp-fact-value">{{ serving_temperature }}</span></div>
+    {%- endif -%}
+    {%- comment -%}
+      Produktionsmetode skjult. Værdien var hardkodet til "Biodynamic" og blev
+      derfor vist på samtlige produkter, uanset om det passede. Skal den ind
+      igen, bør den læses fra et metafelt og pakkes i en != blank-test som de
+      øvrige fakta herover.
+
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.production_method' | t }}</span><span class="pdp-fact-value">Biodynamic</span></div>
+    {%- endcomment -%}
+    {%- if vendor != blank -%}
+      <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.winery' | t }}</span><span class="pdp-fact-value">{%- if vendor_link != blank -%}<a href="{{ vendor_link }}">{{ vendor }}</a>{%- else -%}{{ vendor }}{%- endif -%}</span></div>
+    {%- endif -%}
+    <div class="pdp-fact"><span class="pdp-fact-label">{{ 'jkl.sku' | t }}</span><span class="pdp-fact-value">{{ variant.sku }}</span></div>
+    {%- assign grapes = variant.metafields.custom.grapes.value -%}
+    {%- if grapes != blank -%}
+      <div class="pdp-fact">
+        <span class="pdp-fact-label">{{ 'jkl.grapes' | t }}</span>
+        {%- capture grape_list -%}
+          {%- for grape in grapes -%}
+            {%- if grape.collection.value != blank -%}
+              <a href="{{ grape.collection.value.url }}">{{ grape.h1 | default: grape.name | strip_newlines | strip }}</a>{%- unless forloop.last %}, {% endunless -%}
+            {%- else -%}
+              {{ grape.h1 | default: grape.name | strip_newlines | strip }}{%- unless forloop.last %}, {% endunless -%} 
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        <span class="pdp-fact-value">{{ grape_list }}</span>
+      </div>
+    {%- endif -%}
+  </div>
+  {% comment %}
+  <a href="#" class="pdp-fact-sheet-btn">
+    Download fact sheet
+  </a>
+  {% endcomment %}
+</section>
+
+<!-- === The Wine === -->
+<section id="pdp-the-wine" class="pdp-the-wine color-green-coal">
+  {%- comment -%}
+    En smagekasse er ikke én vin, saa labelen skifter ord. Samme is_bundle
+    som styrer billedhoejden, enhedslabels i prisen og den udeladte
+    pdp-notes-sektion.
+  {%- endcomment -%}
+  <p class="pdp-section-label">{% if is_bundle %}{{ 'jkl.the_case' | t }}{% else %}{{ 'jkl.the_wine' | t }}{% endif %}</p>
+  <h2 class="pdp-section-title title">{{ description_headline }}</h2>
+  <div class="pdp-section-body">
+    {{ description }}
+  </div>
+</section>
+
+<!-- === Reviews === -->
+{%- if matching_reviews.size > 0 -%}
+{{ 'jkl-review-drawer.js' | asset_url | script_tag }}
+
+<section class="pdp-reviews bg-olive color-cream">
+  <p class="pdp-section-label">{{ 'jkl.ratings_and_reviews' | t }}</p>
+  <h2 class="pdp-section-title title">{{ 'jkl.rating_headline' | t }}</h2>
+  <div class="pdp-reviews-grid">
+    {%- for review in matching_reviews -%}
+      <article class="pdp-review-card">
+        <span class="pdp-review-score">{% render 'jkl-review-display', review: review, part: 'label' %}</span>
+        {%- capture card_stars %}{% render 'jkl-review-display', review: review, part: 'stars' %}{% endcapture -%}
+        {%- if card_stars != blank -%}
+          {%- capture stars_aria_count %}{% render 'jkl-review-display', review: review, part: 'star_count' %}{% endcapture -%}
+          {%- assign stars_aria_count = stars_aria_count | strip -%}
+          <span class="pdp-review-stars" aria-label="{{ 'jkl.review_stars_aria' | t: count: stars_aria_count }}">{{ card_stars }}</span>
+        {%- endif -%}
+        <span class="pdp-review-critic">{{ review.reviewer.value.showing_name | default: review.reviewer.value.name }}</span>
+        {%- comment -%} Aargang 0 betyder non-vintage: linjen udelades helt. {%- endcomment -%}
+        {%- assign review_vintage = review.vintage | append: '' -%}
+        {%- if review_vintage != blank and review_vintage != '0' and review_vintage != product_vintage -%}
+          <span class="pdp-review-vintage">{{ 'jkl.vintage' | t }} {{ review.vintage }}</span>
+        {%- endif -%}
+        {%- comment -%}
+          metafield_tag udsender <div class="metafield-rich_text_field"> med <p> indeni.
+          Wrapperen skal derfor vaere en div — en <p> ville blive auto-lukket af browseren,
+          saa .pdp-review-text endte tom og teksten faldt udenfor flex-styringen.
+        {%- endcomment -%}
+        {%- comment -%}
+          truncate klipper i selve HTML-strengen, ikke i teksten. Er anmeldelsen
+          over 200 tegn, falder de afsluttende </p></div> fra metafield_tag
+          derfor bort. Kildens eneste </div> gik saa til .metafield-rich_text_field,
+          .pdp-review-text stod tilbage aaben, og knappen nedenfor endte inde i
+          teksten i stedet for i bunden af kortet.
+
+          Wrapperen lukkes derfor manuelt igen. metafield_tag udsender praecis
+          een div omkring et rich text-felt, saa mangler </div> i strengen, er
+          det fordi truncate har taget den. Et aabent <p> lukkes af sig selv naar
+          </div> kommer, saa det skal ikke saettes paa — en loes </p> ville
+          tvaertimod give et tomt afsnit.
+
+          Begge betingelser skal vaere opfyldt. Anmeldelser uden reviewtext —
+          fx en kritiker der kun har givet point — giver en tom streng, og den
+          mangler ogsaa </div>. Uden tjekket for <div> blev der derfor sat en
+          loes </div> paa, som lukkede <article> i stedet. Knappen faldt udenfor
+          kortet, og den efterfoelgende </article> lukkede .pdp-reviews-grid, saa
+          resten af kortene faldt ud af flex-raekken og stablede sig lodret.
+
+          Bemaerk: daekker ikke det tilfaelde hvor klippet lander midt inde i et
+          tag frem for midt i teksten.
+        {%- endcomment -%}
+        {%- capture review_text -%}{{ review.reviewtext | metafield_tag | truncate: 200 }}{%- endcapture -%}
+        {%- if review_text contains '<div' -%}
+          {%- unless review_text contains '</div>' -%}
+            {%- assign review_text = review_text | append: '</div>' -%}
+          {%- endunless -%}
+        {%- endif -%}
+        <div class="pdp-review-text">{{ review_text }}</div>
+        <button type="button" class="pdp-review-link" data-review-drawer-open data-review-index="{{ forloop.index0 }}">{{ 'jkl.read_full_review' | t }}</button>
+      </article>
+    {%- endfor -%}
+  </div>
+  <div class="pdp-review-drawer" data-review-drawer aria-hidden="true">
+    <button type="button" class="pdp-review-drawer__backdrop" data-review-drawer-close aria-label="{{ 'jkl.close' | t }}"></button>
+    <aside class="pdp-review-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="pdp-review-drawer-title" tabindex="-1">
+      <div class="pdp-review-drawer__header">
+        <div class="pdp-review-drawer__title-row">
+          <h2 id="pdp-review-drawer-title" class="pdp-review-drawer__title">{{ 'jkl.reviews' | t }}</h2>
+        </div>
+        <button type="button" class="pdp-review-drawer__close" data-review-drawer-close aria-label="{{ 'jkl.close' | t }}">×</button>
+      </div>
+      <div class="pdp-review-drawer__content">
+        {%- for review in matching_reviews -%}
+          <article class="pdp-review-drawer__item" data-review-drawer-item="{{ forloop.index0 }}">
+            <span class="pdp-review-drawer__score">{% render 'jkl-review-display', review: review, part: 'label' %}</span>
+            <span class="pdp-review-drawer__critic">{{ review.reviewer.value.showing_name | default: review.reviewer.value.name }}</span>
+            {%- assign review_vintage = review.vintage | append: '' -%}
+            {%- if review_vintage != blank and review_vintage != '0' and review_vintage != product_vintage -%}
+              <span class="pdp-review-drawer__vintage">{{ 'jkl.vintage' | t }} {{ review.vintage }}</span>
+            {%- endif -%}
+            <div class="pdp-review-drawer__text">{{ review.reviewtext | metafield_tag }}</div>
+          </article>
+        {%- endfor -%}
+      </div>
+      <button type="button" class="pdp-review-drawer__bottom-close" data-review-drawer-close aria-label="{{ 'jkl.close' | t }}">×</button>
+    </aside>
+  </div>
+</section>
+{%- endif -%}
+
+<!-- === The Winery === -->
+{%- comment -%}
+  Producentteksten redigeres paa producentens collection (custom.short_text).
+  Metaobjectets short_top_text beholdes som fallback for producenter, hvor
+  collection-feltet endnu ikke er udfyldt.
+
+  Uden tekst er der ikke noget at fortaelle om producenten, og sektionen
+  udelades helt — overskrift og billeder alene giver ingen mening.
+{%- endcomment -%}
+{%- assign vendor_collection = product.metafields.custom.vendor.value.vendor_collection.value -%}
+{%- assign winery_text = vendor_collection.metafields.custom.short_text -%}
+{%- if winery_text == blank -%}
+  {%- assign winery_text = product.metafields.custom.vendor.value.short_top_text -%}
+{%- endif -%}
+{%- if winery_text != blank -%}
+<section class="pdp-the-winery color-green-coal">
+  <p class="pdp-section-label">{{ 'jkl.the_winery' | t }}</p>
+  <h2 class="pdp-section-title title">{{ 'jkl.about_vendor' | t: name: vendor }}</h2>
+  <div class="pdp-section-body">
+    {{ winery_text | metafield_tag }}
+  </div>
+  {%- assign vendor_image_vertical = product.metafields.custom.vendor.value.images_vertical.value | first -%}
+  {%- assign vendor_image_horizontal = product.metafields.custom.vendor.value.images_horizontal.value | first -%}
+  <div class="pdp-winery-images">
+    {%- if vendor_image_vertical != blank -%}
+      <figure class="pdp-winery-image-small">
+        <img src="{{ vendor_image_vertical | image_url: width: 600 }}" alt="{{ vendor }}">
+        <figcaption>{{ vendor }}</figcaption>
+      </figure>
+    {%- endif -%}
+    {%- if vendor_image_horizontal != blank -%}
+      <figure class="pdp-winery-image-large">
+        <img src="{{ vendor_image_horizontal | image_url: width: 1200 }}" alt="{{ vendor }}">
+        <figcaption>{{ vendor }}</figcaption>
+      </figure>
+    {%- endif -%}
+  </div>
+</section>
+{%- endif -%}
+
+<!-- === Wine Pairing === -->
+{%- comment -%}
+  foodpairing_products rummer over 1.800 poster, og shop.metaobjects…values
+  udleverer kun de første 50 til Liquid — et where-filter dér rammer aldrig
+  de fleste viner. Posternes handle er til gengæld systematisk opbygget som
+  {kategori-handle}-{wsi-handle}, fx "gront-vegetar-anima-negra-an2", så de
+  10 kategorier slås op direkte i stedet. Ingen paginering, ingen grænse.
+{%- endcomment -%}
+{%- assign wsi_handle = wsi_object.system.handle -%}
+{%- capture pairing_items -%}
+  {%- if wsi_handle != blank -%}
+    {%- for pairing_category in shop.metaobjects.foodpairing_categories.values -%}
+      {%- assign pairing_handle = pairing_category.system.handle | append: '-' | append: wsi_handle -%}
+      {%- assign pairing = shop.metaobjects.foodpairing_products[pairing_handle] -%}
+      {%- if pairing.text != blank -%}
+        <div class="pdp-pairing-item">
+          <h3>{{ pairing_category.name }}</h3>
+          <p>{{ pairing.text | newline_to_br }}</p>
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign has_pairings = pairing_items | strip -%}
+{%- comment -%}
+  SKJULT 19-08-2026. Overskrift og intro er hardcodet til Chateau de Chamirey /
+  2022 Mercurey og blev vist på alle produktsider uanset vin. Sektionen kan tages
+  i brug igen når de to tekster kommer fra metafelter eller oversættelser —
+  fjern blot denne comment-blok. `pairing_items` ovenfor er bevaret.
+
+{%- if has_pairings != blank -%}
+<section class="pdp-wine-pairing color-green-coal">
+  <p class="pdp-section-label">{{ 'jkl.wine_pairing' | t }}</p>
+  <h2 class="pdp-section-title title">Chateau de Chamirey is one of Mercurey's leading estates.</h2>
+  <div class="pdp-section-body">
+    <p class="pdp-pairing-intro">2022 Mercurey from Chateau de Chamirey is a classic red Burgundy made from 100% Pinot Noir. The 2022 vintage was generous and ripe, giving the wine a beautiful concentration of raspberry and cherry, balanced by elegant minerality and characteristically silky tannins.</p>
+    <div class="pdp-pairing-list">
+      {{ pairing_items }}
+    </div>
+  </div>
+</section>
+{%- endif -%}
+{%- endcomment -%}
+
+
+
+{% render 'jkl-member-popup', product: product, variant: variant, vintage: vintage %}
+
+{%- comment -%}
+  Modal + JS renderes altid — ogsaa naar varianten er paa lager. Se forklaringen
+  i toppen af jkl-back-in-stock.liquid: aargangsvaelgeren afvikler ikke scripts
+  i den udskiftede sektion, saa JS'en skal vaere med fra foerste sideindlaesning.
+{%- endcomment -%}
+{% render 'jkl-back-in-stock', product: product, variant: variant %}
+
+<script>
+  (function () {
+    if (window.__jklPdpVintageSelectorInitialized) return;
+    window.__jklPdpVintageSelectorInitialized = true;
+
+    document.addEventListener('click', function (event) {
+      if (!(event.target instanceof Element)) return;
+
+      var button = event.target.closest('.pdp-vintage-btn[data-variant-url]');
+      if (!button) return;
+
+      var currentSelector = button.closest('.pdp-vintage-selector');
+      var currentSection = button.closest('.shopify-section');
+      var variantUrl = button.getAttribute('data-variant-url');
+      var variantId = button.getAttribute('data-variant-id');
+
+      if (!currentSelector || !currentSection || !variantUrl || button.classList.contains('active')) return;
+
+      var formInput = currentSection.querySelector('form[action*="/cart/add"] input[name="id"]');
+      if (formInput && variantId) formInput.value = variantId;
+
+      currentSelector.querySelectorAll('.pdp-vintage-btn').forEach(function (selectorButton) {
+        var isActive = selectorButton === button;
+        selectorButton.classList.toggle('active', isActive);
+        selectorButton.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+
+      fetch(variantUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (response) {
+          return response.text();
+        })
+        .then(function (htmlText) {
+          var nextDocument = new DOMParser().parseFromString(htmlText, 'text/html');
+          var nextSection = nextDocument.getElementById(currentSection.id);
+
+          if (!nextSection) {
+            window.location.href = variantUrl;
+            return;
+          }
+
+          currentSection.outerHTML = nextSection.outerHTML;
+          window.history.replaceState({}, '', variantUrl);
+        })
+        .catch(function () {
+          window.location.href = variantUrl;
+        });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "JKL Product Page",
+  "tag": "section",
+  "class": "jkl-pdp-section",
+  "settings": [],
+  "presets": []
+}
+{% endschema %}

@@ -1,0 +1,301 @@
+{%- comment -%}
+  "Back in stock"-notifikation (PDP).
+
+  Snippetten renderes TO gange fra jkl-pdp.liquid, styret af part:
+
+    part: 'button'  -> kun triggerknappen, placeret under koebsblokken.
+                       Renderes kun naar varianten er udsolgt.
+    (uden part)     -> modal + styles + JS. Renderes ALTID, ogsaa naar varianten
+                       er paa lager.
+
+  Hvorfor altid? Aargangsvaelgeren udskifter hele sektionen med outerHTML
+  (jkl-pdp.liquid), og <script> indsat den vej afvikles ikke. Ligger JS'en bag
+  et {% if variant.available == false %}, findes den ikke paa en side der
+  loader med en aargang paa lager — og modalen ville vaere doed efter et skift
+  til en udsolgt aargang. Modalen er display:none indtil den aabnes, saa den
+  koster ingenting naar den ikke bruges.
+
+  Selve formularen er den samme som nyhedsbrevet (jkl-signup-form.liquid) med
+  contact_tags og success_override sat, saa validering, consent-checkbox og
+  fejlbeskeder kun vedligeholdes ét sted.
+{%- endcomment -%}
+
+{%- assign lang = request.locale.iso_code -%}
+
+{%- if lang == 'da' -%}
+  {%- assign bis_button = 'Få besked når vinen er på lager' -%}
+  {%- assign bis_title = 'Få besked når vinen er tilbage' -%}
+  {%- assign bis_body = 'Få notifikation om, når vinen [title] igen er tilbage på lager.' -%}
+  {%- assign bis_cta = 'Giv mig besked' -%}
+  {%- assign bis_success = 'Tak – vi skriver til dig når varen er tilbage på lager, eller når vi har andet spændende nyt.' -%}
+
+{%- elsif lang == 'sv' -%}
+  {%- assign bis_button = 'Få besked när vinet finns i lager' -%}
+  {%- assign bis_title = 'Få besked när vinet är tillbaka' -%}
+  {%- assign bis_body = 'Få en notis när vinet [title] finns i lager igen.' -%}
+  {%- assign bis_cta = 'Meddela mig' -%}
+  {%- assign bis_success = 'Tack – vi hör av oss när varan är tillbaka i lager, eller när vi har annat spännande nytt.' -%}
+
+{%- elsif lang == 'fi' -%}
+  {%- comment -%}NEEDS REVIEW{%- endcomment -%}
+  {%- assign bis_button = 'Ilmoita, kun viini on taas varastossa' -%}
+  {%- assign bis_title = 'Saat ilmoituksen, kun viini palaa' -%}
+  {%- assign bis_body = 'Saat ilmoituksen, kun viini [title] on jälleen varastossa.' -%}
+  {%- assign bis_cta = 'Ilmoita minulle' -%}
+  {%- assign bis_success = 'Kiitos – otamme sinuun yhteyttä, kun tuote on taas varastossa tai kun meillä on muuta kiinnostavaa uutta.' -%}
+
+{%- elsif lang == 'pl' -%}
+  {%- comment -%}NEEDS REVIEW{%- endcomment -%}
+  {%- assign bis_button = 'Powiadom mnie o dostępności' -%}
+  {%- assign bis_title = 'Powiadomienie o dostępności' -%}
+  {%- assign bis_body = 'Otrzymasz powiadomienie, gdy wino [title] wróci do sprzedaży.' -%}
+  {%- assign bis_cta = 'Powiadom mnie' -%}
+  {%- assign bis_success = 'Dziękujemy – napiszemy do Ciebie, gdy produkt wróci na stan lub gdy będziemy mieli inne ciekawe nowości.' -%}
+
+{%- elsif lang == 'de' -%}
+  {%- assign bis_button = 'Benachrichtigen, wenn wieder verfügbar' -%}
+  {%- assign bis_title = 'Benachrichtigung bei Verfügbarkeit' -%}
+  {%- assign bis_body = 'Erhalte eine Benachrichtigung, sobald der Wein [title] wieder auf Lager ist.' -%}
+  {%- assign bis_cta = 'Benachrichtige mich' -%}
+  {%- assign bis_success = 'Danke – wir melden uns, sobald der Wein wieder auf Lager ist oder wir andere spannende Neuigkeiten haben.' -%}
+
+{%- elsif lang == 'et' -%}
+  {%- comment -%}NEEDS REVIEW{%- endcomment -%}
+  {%- assign bis_button = 'Teavita, kui vein on taas laos' -%}
+  {%- assign bis_title = 'Teavitus, kui vein on tagasi' -%}
+  {%- assign bis_body = 'Saad teate, kui vein [title] on taas laos.' -%}
+  {%- assign bis_cta = 'Teavita mind' -%}
+  {%- assign bis_success = 'Aitäh – anname sulle teada, kui toode on taas laos või kui meil on muid põnevaid uudiseid.' -%}
+
+{%- elsif lang == 'lv' -%}
+  {%- comment -%}NEEDS REVIEW{%- endcomment -%}
+  {%- assign bis_button = 'Paziņot, kad vīns būs pieejams' -%}
+  {%- assign bis_title = 'Paziņojums par pieejamību' -%}
+  {%- assign bis_body = 'Saņem paziņojumu, kad vīns [title] atkal būs noliktavā.' -%}
+  {%- assign bis_cta = 'Paziņot man' -%}
+  {%- assign bis_success = 'Paldies – mēs tev rakstīsim, kad prece atkal būs noliktavā vai kad mums būs citas interesantas ziņas.' -%}
+
+{%- elsif lang == 'lt' -%}
+  {%- comment -%}NEEDS REVIEW{%- endcomment -%}
+  {%- assign bis_button = 'Pranešti, kai vynas bus sandėlyje' -%}
+  {%- assign bis_title = 'Pranešimas apie prieinamumą' -%}
+  {%- assign bis_body = 'Gausite pranešimą, kai vynas [title] vėl bus sandėlyje.' -%}
+  {%- assign bis_cta = 'Pranešti man' -%}
+  {%- assign bis_success = 'Ačiū – parašysime jums, kai prekė vėl bus sandėlyje arba kai turėsime kitų įdomių naujienų.' -%}
+
+{%- else -%}
+  {%- comment -%}
+    Faldback. jkl-signup-form.liquid har ingen — rammer man et sprog udenfor
+    listen der, bliver teksterne tomme. Her staar der i det mindste noget.
+  {%- endcomment -%}
+  {%- assign bis_button = 'Notify me when back in stock' -%}
+  {%- assign bis_title = "Get notified when it's back" -%}
+  {%- assign bis_body = 'Get a notification when [title] is back in stock.' -%}
+  {%- assign bis_cta = 'Notify me' -%}
+  {%- assign bis_success = "Thank you – we'll write to you when the wine is back in stock, or when we have other exciting news." -%}
+{%- endif -%}
+
+{%- if part == 'button' -%}
+
+  <button type="button" class="bis-trigger" data-back-in-stock-open>{{ bis_button }}</button>
+
+{%- else -%}
+
+  {%- comment -%}
+    Produktnavnet skydes ind med [title] frem for at klippe saetningen i to,
+    saa oversaettelserne kan placere navnet hvor sproget kraever det.
+  {%- endcomment -%}
+  {%- assign bis_product_title = product.title | escape -%}
+  {%- assign bis_body = bis_body | replace: '[title]', bis_product_title -%}
+  {%- comment -%}
+    Tags der senere skal drive udsendelsen. 'newsletter' foelger med, fordi
+    kvitteringsteksten ogsaa lover "andet spaendende nyt" — de to hoerer sammen.
+
+    Der saettes BAADE et produkt- og et varianttag, saa udsendelsen kan vaelges
+    efter behov: produkttagget rammer alle der venter paa vinen uanset aargang,
+    varianttagget rammer kun dem der stod og kiggede paa netop den aargang.
+
+    'variant' er med i navnet, fordi produkt- og variant-id'er ellers ikke kan
+    skelnes fra hinanden i et segment — begge er bare et 13-cifret tal.
+
+    variant kommer fra jkl-pdp.liquid og er den valgte aargang. Aargangsvaelgeren
+    gengiver hele sektionen ved skift, saa den er altid i sync med knappen.
+  {%- endcomment -%}
+  {%- assign bis_tags = 'newsletter,back-in-stock-' | append: product.id -%}
+  {%- if variant -%}
+    {%- assign bis_tags = bis_tags | append: ',back-in-stock-variant-' | append: variant.id -%}
+  {%- endif -%}
+
+  <style>
+    .bis-trigger {
+      width: 100%;
+      height: 44px;
+      margin-bottom: 16px;
+      font-family: 'Gascogne', serif;
+      font-size: 18px;
+      color: var(--color-green-coal, #1a1914);
+      background: transparent;
+      border: 1px solid var(--color-green-coal, #1a1914);
+      border-radius: 2px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .bis-trigger:hover { opacity: 0.7; }
+
+    .bis-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .bis-overlay.is-open { display: flex; }
+
+    .bis-backdrop {
+      position: absolute;
+      inset: 0;
+      /* dimming handled by the shared .overlay class (same as the cart drawer) */
+    }
+
+    .bis-modal {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px 20px 24px;
+      border-radius: 2px;
+      background: #fffcf5;
+      box-shadow: 0 8px 28px rgba(125, 66, 72, 0.15);
+      color: var(--color-green-coal, #1a1914);
+
+      /* .signup-form-input og .signup-form-btn henter deres farver fra
+         --surface-fg/--surface-bg, som normalt saettes af temaets farveklasser.
+         Modalen har ingen, saa de saettes her — ellers bliver knappen
+         gennemsigtig. Samme greb som .plp-empty-signup i jkl-base.css. */
+      --surface-fg: var(--color-green-coal);
+      --surface-bg: var(--color-cream);
+    }
+
+    .bis-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--color-green-coal, #1a1914);
+    }
+    .bis-close::before,
+    .bis-close::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 1.5px;
+      background: currentColor;
+    }
+    .bis-close::before { transform: translate(-50%, -50%) rotate(45deg); }
+    .bis-close::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+
+    .bis-title {
+      margin: 0 0 8px;
+      font-family: 'Gascogne', serif;
+      font-weight: 700;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .bis-body {
+      margin: 0;
+      font-family: 'Gascogne', serif;
+      font-weight: 300;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    /* Formularen staar i en smal kolonne, saa feltet og knappen stables altid —
+       .signup-form-input er 352px bred som standard og ville sprænge modalen. */
+    .bis-modal .signup-form { width: 100%; align-items: stretch; }
+    .bis-modal .signup-form-row { flex-direction: column; width: 100%; }
+    .bis-modal .signup-form-input,
+    .bis-modal .signup-form-btn { width: 100%; }
+    .bis-modal .signup-form-btn { font-size: 18px; padding: 0 16px; }
+    .bis-modal .signup-form-consent { max-width: none; }
+    .bis-modal .signup-form-success { margin: 0; font-size: 15px; line-height: 1.4; }
+  </style>
+
+  <div class="bis-overlay" id="backInStockOverlay" aria-hidden="true">
+    <div class="bis-backdrop overlay" data-back-in-stock-close></div>
+    <div class="bis-modal" role="dialog" aria-modal="true" aria-labelledby="backInStockTitle">
+      <button class="bis-close" type="button" aria-label="{{ 'jkl.close' | t }}" data-back-in-stock-close></button>
+
+      <h2 class="bis-title" id="backInStockTitle">{{ bis_title }}</h2>
+      <p class="bis-body">{{ bis_body }}</p>
+
+      {% render 'jkl-signup-form',
+        form_id: 'back-in-stock',
+        contact_tags: bis_tags,
+        cta_override: bis_cta,
+        success_override: bis_success
+      %}
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if (window.__backInStockInit) return;
+      window.__backInStockInit = true;
+
+      {%- comment -%}
+        Alt bindes paa document, ikke paa selve overlayet. Aargangsvaelgeren
+        erstatter sektionen med outerHTML, saa en gemt elementreference ville
+        pege paa et element der ikke laengere sidder i DOM'en — og denne IIFE
+        koerer ikke igen efter den udskiftning.
+      {%- endcomment -%}
+      function overlay() { return document.getElementById('backInStockOverlay'); }
+
+      function openBackInStock() {
+        var el = overlay();
+        if (!el) return;
+        el.classList.add('is-open');
+        el.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        var email = el.querySelector('input[type="email"]');
+        if (email) email.focus();
+      }
+
+      function closeBackInStock() {
+        var el = overlay();
+        if (!el) return;
+        el.classList.remove('is-open');
+        el.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      document.addEventListener('click', function (e) {
+        if (!(e.target instanceof Element)) return;
+        if (e.target.closest('[data-back-in-stock-open]')) {
+          e.preventDefault();
+          openBackInStock();
+          return;
+        }
+        if (e.target.closest('[data-back-in-stock-close]')) closeBackInStock();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        var el = overlay();
+        if (e.key === 'Escape' && el && el.classList.contains('is-open')) closeBackInStock();
+      });
+
+      window.openBackInStock = openBackInStock;
+      window.closeBackInStock = closeBackInStock;
+    })();
+  </script>
+
+{%- endif -%}

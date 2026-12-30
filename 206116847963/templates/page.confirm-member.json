@@ -1,0 +1,50 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "jkl-confirm-member",
+      "settings": {
+        "eyebrow": "",
+        "heading": "",
+        "message": "",
+        "button_label": "",
+        "loading_text": "",
+        "success_title": "",
+        "success_message": "",
+        "error_title": "",
+        "error_message": "",
+        "missing_token_title": "",
+        "missing_token_message": "",
+        "show_response_details": false,
+        "tags_label": "Tags",
+        "customer_created_label": "Customer created",
+        "customer_not_created_label": "Existing customer",
+        "home_button_label": "",
+        "home_button_url": "/",
+        "member_button_label": "",
+        "member_button_url": "/pages/medlemmer",
+        "max_width": 760,
+        "padding_top": 72,
+        "padding_bottom": 88,
+        "background_color": "#f7f4ee",
+        "card_background_color": "#ffffff",
+        "text_color": "#17352f",
+        "muted_color": "#6f7d73",
+        "accent_color": "#17352f",
+        "accent_text_color": "#ffffff",
+        "border_color": "#d8d0c4"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

@@ -1,0 +1,53 @@
+{%- comment -%}
+  Formats a price amount:
+  - 656     → "656"
+  - 656.00  → "656"
+  - 656.7   → "656,70"
+  - 656.05  → "656,05"
+  - 3059    → "3 059"  (non-breaking space between thousands, same as
+                         jkl-money and the cart)
+
+  Usage: {% render 'format-amount', amount: my_value %}
+{%- endcomment -%}
+{%- liquid
+  if amount != nil
+    assign cents = amount | times: 100 | round
+    assign whole = cents | divided_by: 100
+    assign fraction = cents | modulo: 100
+
+    # Thousands in groups of three (handles up to 999 999 999)
+    assign g1 = whole | modulo: 1000
+    assign r1 = whole | divided_by: 1000
+    assign g2 = r1 | modulo: 1000
+    assign r2 = r1 | divided_by: 1000
+
+    assign g1p = g1
+    if g1 < 100
+      assign g1p = '0' | append: g1
+    endif
+    if g1 < 10
+      assign g1p = '00' | append: g1
+    endif
+    assign g2p = g2
+    if g2 < 100
+      assign g2p = '0' | append: g2
+    endif
+    if g2 < 10
+      assign g2p = '00' | append: g2
+    endif
+
+    if r2 > 0
+      echo r2 | append: '&nbsp;' | append: g2p | append: '&nbsp;' | append: g1p
+    elsif r1 > 0
+      echo r1 | append: '&nbsp;' | append: g1p
+    else
+      echo whole
+    endif
+
+    if fraction > 0 and fraction < 10
+      echo ',0' | append: fraction
+    elsif fraction > 0
+      echo ',' | append: fraction
+    endif
+  endif
+-%}

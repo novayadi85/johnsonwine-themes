@@ -1,0 +1,146 @@
+{%- comment -%} Markedsstatus slås op én gang her og gives videre til kortene (se jkl-market). {%- endcomment -%}
+{%- capture list_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+{%- assign list_market = list_market | strip | split: '|' -%}
+{%- assign list_market_open = false -%}
+{%- if list_market[1] == '1' -%}{%- assign list_market_open = true -%}{%- endif -%}
+{{ 'jkl-filter-drawer.css' | asset_url | stylesheet_tag }}
+
+{% render 'breadcrumbs' %}
+
+<div class="plp-top">
+  <div class="plp-top-container">
+    {%- assign wishlist_title = 'jkl.wishlist_title' | t -%}
+    <h1 class="plp-title">{{ collection.title | default: wishlist_title }}</h1>
+    {%- if collection.metafields.custom.short_text != blank -%}
+      <div class="plp-description">{{ collection.metafields.custom.short_text | metafield_tag }}</div>
+    {%- endif -%}
+  </div>
+</div>
+
+<div class="plp-container wishlist-template">
+  {%- assign wishlist_source_collection = collection -%}
+  {%- if wishlist_source_collection.products.size == 0 -%}
+    {%- assign wishlist_source_collection = collections.all -%}
+  {%- endif -%}
+
+  {%- comment -%}
+    Hurtig sti for indloggede kunder. Favoritterne ligger allerede paa kunden i
+    custom.wishlist_variant_ids — samme felt som snippets/scripts.liquid og
+    jkl-header laeser — saa serveren kan noejes med at rendere de kort der
+    faktisk skal vises, i stedet for hele kataloget.
+
+    Metafeltet kan vaere en liste ELLER en JSON-streng, afhaengigt af hvordan
+    app-proxyen har skrevet det. join haandterer listen, replace-kaeden pakker
+    strengen ud, saa begge ender som "123,456". Kommaerne i begge ender goer
+    at 'contains' kun matcher hele id'er, ikke 12 inde i 123.
+
+    Gaester har kun localStorage, som serveren ikke kan se. De faar hele listen
+    og filtreres i browseren som foer.
+  {%- endcomment -%}
+  {%- assign wishlist_server_ids = '' -%}
+  {%- if customer and customer.metafields.custom.wishlist_variant_ids != blank -%}
+    {%- assign wishlist_raw_ids = customer.metafields.custom.wishlist_variant_ids.value | join: ',' -%}
+    {%- assign wishlist_raw_ids = wishlist_raw_ids | replace: '[', '' | replace: ']', '' | replace: '"', '' | replace: "'", '' | replace: ' ', '' | strip -%}
+    {%- if wishlist_raw_ids != blank -%}
+      {%- assign wishlist_server_ids = ',' | append: wishlist_raw_ids | append: ',' -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- if wishlist_source_collection.products.size > 0 -%}
+    <div class="plp-filter">
+      <div></div>
+      <div class="filter-right">
+        <div class="view-switcher">
+          <button class="view-btn active" data-view="grid" type="button" aria-label="Grid view">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0.5" y="0.5" width="5" height="5" stroke="currentColor"/><rect x="8.5" y="0.5" width="5" height="5" stroke="currentColor"/><rect x="0.5" y="8.5" width="5" height="5" stroke="currentColor"/><rect x="8.5" y="8.5" width="5" height="5" stroke="currentColor"/>
+            </svg>
+          </button>
+          <button class="view-btn" data-view="list" type="button" aria-label="List view">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line x1="0" y1="2" x2="14" y2="2" stroke="currentColor"/><line x1="0" y1="7" x2="14" y2="7" stroke="currentColor"/><line x1="0" y1="12" x2="14" y2="12" stroke="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {% paginate wishlist_source_collection.products by 250 %}
+      <div
+        class="plp-product-list plp-grid active wishlist-loading"
+        data-wishlist-list
+        data-no-results="{{ 'content.no_products_found' | t }}"
+        data-section-id="{{ section.id }}"
+        {% if wishlist_server_ids != blank %}data-wishlist-server-filtered="1"{% endif %}
+      >
+        {%- for product in wishlist_source_collection.products -%}
+          {%- for variant in product.variants -%}
+            {%- if wishlist_server_ids != blank -%}
+              {%- assign wishlist_variant_key = ',' | append: variant.id | append: ',' -%}
+              {%- unless wishlist_server_ids contains wishlist_variant_key -%}
+                {%- continue -%}
+              {%- endunless -%}
+            {%- endif -%}
+            {% render 'jkl-product-card', product: product, variant: variant, collection_card: true, section_id: section.id, card_index: forloop.index, market_open: list_market_open %}
+          {%- endfor -%}
+        {%- endfor -%}
+      </div>
+    {% endpaginate %}
+
+    <div class="plp-empty-signup" data-wishlist-empty hidden>
+      <h3>{{ 'jkl.wishlist_empty_heading' | t }}</h3>
+      <p>{{ 'jkl.wishlist_empty_text' | t }}</p>
+    </div>
+  {%- else -%}
+    <div class="plp-empty-signup">
+      <h3>{{ 'jkl.wishlist_no_products_heading' | t }}</h3>
+      <p>{{ 'jkl.wishlist_no_products_text' | t }}</p>
+    </div>
+  {%- endif -%}
+</div>
+
+{%- if collection.description != blank -%}
+<div class="plp-bottom-container">
+  <div class="plp-big-description">{{ collection.description }}</div>
+</div>
+{%- endif -%}
+
+{%- comment -%}
+  Flytter kortenes save-badge op paa producentlinjen. Delt med jkl-plp,
+  jkl-search og jkl-product-carousel — se assets/jkl-save-badge.js.
+{%- endcomment -%}
+<script src="{{ 'jkl-save-badge.js' | asset_url }}" defer></script>
+
+<script>
+  (function () {
+    var gridBtn = document.querySelector('[data-view="grid"]');
+    var listBtn = document.querySelector('[data-view="list"]');
+    var productList = document.querySelector('.plp-product-list');
+    if (!gridBtn || !listBtn || !productList) return;
+
+    gridBtn.addEventListener('click', function () {
+      productList.classList.add('plp-grid');
+      productList.classList.remove('plp-list');
+      gridBtn.classList.add('active');
+      listBtn.classList.remove('active');
+    });
+
+    listBtn.addEventListener('click', function () {
+      productList.classList.add('plp-list');
+      productList.classList.remove('plp-grid');
+      listBtn.classList.add('active');
+      gridBtn.classList.remove('active');
+    });
+  })();
+</script>
+
+<script src="{{ 'jkl-card-quantity.js' | asset_url }}" defer="defer"></script>
+{% schema %}
+{
+  "name": "JKL Wishlist",
+  "tag": "section",
+  "class": "jkl-wishlist-section",
+  "settings": [],
+  "presets": []
+}
+{% endschema %}

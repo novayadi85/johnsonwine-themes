@@ -1,0 +1,88 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- liquid
+  # Teksterne ligger i sprogfilerne under jkl.frontpage.hero_*. Mangler et sprog
+  # en tekst, viser Shopify den engelske fra en.default.json, så feltet aldrig
+  # står tomt. En tom tekst i sprogfilen skjuler stadig elementet.
+  assign hero_subtitle = 'jkl.frontpage.hero_subtitle' | t
+  assign hero_title = 'jkl.frontpage.hero_title' | t
+  assign hero_button_label = 'jkl.frontpage.hero_button' | t
+  assign hero_sticker = 'jkl.frontpage.hero_sticker' | t
+  assign hero_right_subtitle = 'jkl.frontpage.hero_right_subtitle' | t
+  assign hero_right_description = 'jkl.frontpage.hero_right_description' | t
+  assign hero_right_button_label = 'jkl.frontpage.hero_right_button' | t
+-%}
+<section class="hero color-cream">
+  <div class="hero-left">
+    <img src="{{ 'vin-i-glas-720.webp' | asset_url }}" alt="Wine being poured into glass" loading="eager" fetchpriority="high">
+    <div class="hero-left-content">
+      {%- if hero_subtitle != blank -%}
+        <p class="hero-subtitle">{{ hero_subtitle }}</p>
+      {%- endif -%}
+      {%- if hero_title != blank -%}
+        <h2 class="hero-title">{{ hero_title }}</h2>
+      {%- endif -%}
+      {%- if hero_button_label != blank -%}
+        <a href="{{ section.settings.button_link | default: '#' }}" class="btn-primary">{{ hero_button_label }}</a>
+      {%- endif -%}
+    </div>
+  </div>
+  {%- if hero_sticker != blank -%}
+    <div class="hero-sticker">
+      <span>{{ hero_sticker }}</span>
+    </div>
+  {%- endif -%}
+  <a class="hero-right" href="{{ collections['vinproducenter'].url | default: '/collections/vinproducenter' }}">
+    <picture>
+      <source media="(max-width: 480px)" srcset="{{ 'marker-720.webp' | asset_url | append: '&width=480' }} 1x, {{ 'marker-720.webp' | asset_url }} 2x">
+      <img class="hero-bg" src="{{ 'marker-720.webp' | asset_url }}" alt="Vineyard">
+    </picture>
+    <div class="hero-right-content">
+      {%- if hero_right_subtitle != blank -%}
+        <p class="subtitle">{{ hero_right_subtitle }}</p>
+      {%- endif -%}
+      {%- if hero_right_description != blank -%}
+        <p class="description">{{ hero_right_description }}</p>
+      {%- endif -%}
+      {%- if hero_right_button_label != blank -%}
+        {%- comment -%}
+          Hele hero-right er allerede et <a>, saa knappen er et <span>. Et
+          indlejret <a> ville vaere ugyldig HTML og bryde klikfladen.
+        {%- endcomment -%}
+        <span class="hero-right-btn">{{ hero_right_button_label }}</span>
+      {%- endif -%}
+    </div>
+  </a>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Hero",
+  "tag": "section",
+  "class": "jkl-hero-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button link"
+    },
+    {
+      "type": "paragraph",
+      "content": "Teksterne ligger i temaets sprogfiler under jkl.frontpage. Ret dem under Temaer › … › Rediger standardtemaindhold, og ret oversættelser i Translate & Adapt."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Hero"
+    }
+  ]
+}
+{% endschema %}

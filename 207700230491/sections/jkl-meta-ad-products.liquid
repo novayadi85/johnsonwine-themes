@@ -1,0 +1,58 @@
+{%- comment -%}
+  Vinene fra én Meta-annonce (metaobjekt af typen meta_ad, se
+  assets/jkl-meta-ad.js og docs/meta-ad-produkter-app.md i kundens repo).
+
+  Bruges på to måder:
+    - assets/jkl-meta-ad.js henter sektionen med
+      /pages/meta-ad/<nøgle>?section_id=jkl-meta-ad-products og flytter kortene
+      forrest i produktbåndet.
+    - templates/metaobject/meta_ad.json viser den, hvis nogen åbner
+      metaobjektets side direkte. Siden er skjult for Google (layout/theme.liquid).
+
+  Kun varianter, der kan købes, vises, og højst 5.
+{%- endcomment -%}
+{%- capture list_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+{%- assign list_market = list_market | strip | split: '|' -%}
+{%- assign list_market_open = false -%}
+{%- if list_market[1] == '1' -%}{%- assign list_market_open = true -%}{%- endif -%}
+<section class="product-carousel color-green-coal" data-jkl-meta-ad-products>
+  <div class="section-header">
+    <h2 class="title">{{ 'jkl.product_carousel.title' | t }}</h2>
+  </div>
+  <div class="product-list-wrapper plp-grid">
+    <div class="product-list">
+      {%- if metaobject.system.type == 'meta_ad' -%}
+        {%- assign shown = 0 -%}
+        {%- for ad_variant in metaobject.variants.value -%}
+          {%- if shown >= 5 -%}{%- break -%}{%- endif -%}
+          {%- if ad_variant.available and ad_variant.product.available -%}
+            {%- assign shown = shown | plus: 1 -%}
+            {% render 'jkl-product-card', product: ad_variant.product, variant: ad_variant, collection_card: true, section_id: 'meta-ad', card_index: shown, market_open: list_market_open %}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+  </div>
+  <button class="nav-button nav-prev" aria-label="Previous">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M15 4 7 12l8 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button class="nav-button nav-next" aria-label="Next">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M9 4l8 8-8 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</section>
+
+<script src="{{ 'jkl-product-carousel.js' | asset_url }}" defer></script>
+<script src="{{ 'jkl-save-badge.js' | asset_url }}" defer></script>
+<script src="{{ 'jkl-card-quantity.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "JKL Meta-annonce: vine",
+  "tag": "div",
+  "settings": []
+}
+{% endschema %}

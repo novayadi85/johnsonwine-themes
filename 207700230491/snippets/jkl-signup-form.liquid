@@ -1,0 +1,547 @@
+{% assign lang = request.locale.iso_code %}
+
+{% if lang == 'da' %}
+  {% assign placeholder = 'Skriv din email her' %}
+  {% assign cta = 'Tilmeld dig' %}
+  {% assign consent = 'Jeg accepterer, at JKL Fine Wines sender information og tilbud via e-mail. Jeg kan til enhver tid afmelde mig.' %}
+  {% assign success_msg = 'Tak! Du er nu tilmeldt.' %}
+  {% assign error_email_empty = 'Indtast din e-mailadresse.' %}
+  {% assign error_email_at = "E-mail mangler et @ - eks. dit.navn@gmail.com" %}
+  {% assign error_email_domain = 'Du mangler domænenavn efter @ - eks. @gmail.com' %}
+  {% assign error_email_dot = "Punktum mangler i e-mail - eks. dit.navn@gmail.com" %}
+  {% assign error_email_end = "Endelsen på e-mail mangler - eks. dit.navn@gmail.com" %}
+  {% assign error_consent = 'Du skal acceptere betingelserne.' %}
+  {% assign error_heading = 'Der er fejl:' %}
+
+{% elsif lang == 'sv' %}
+  {% assign placeholder = 'Skriv din e-postadress här' %}
+  {% assign cta = 'Skriv upp dig' %}
+  {% assign consent = 'Jag godkänner att JKL Fine Wines skickar information och erbjudanden via e-post. Jag kan när som helst avregistrera mig.' %}
+  {% assign success_msg = 'Tack! Du är nu registrerad.' %}
+  {% assign error_email_empty = 'Ange din e-postadress.' %}
+  {% assign error_email_at = "E-post saknar ett @ - t.ex. ditt.namn@gmail.com" %}
+  {% assign error_email_domain = 'Domännamn saknas efter @ - t.ex. @gmail.com' %}
+  {% assign error_email_dot = "Punkt saknas i e-post - t.ex. ditt.namn@gmail.com" %}
+  {% assign error_email_end = "Ändelsen på e-post saknas - t.ex. ditt.namn@gmail.com" %}
+  {% assign error_consent = 'Du måste godkänna villkoren.' %}
+  {% assign error_heading = 'Det finns fel:' %}
+
+{% elsif lang == 'fi' %}
+  {% comment %}NEEDS REVIEW{% endcomment %}
+  {% assign placeholder = 'Kirjoita sähköpostiosoitteesi' %}
+  {% assign cta = 'Liity' %}
+  {% assign consent = 'Hyväksyn, että JKL Fine Wines lähettää tietoja ja tarjouksia sähköpostitse. Voin peruuttaa tilauksen milloin tahansa.' %}
+  {% assign success_msg = 'Kiitos! Olet nyt rekisteröitynyt.' %}
+  {% assign error_email_empty = 'Syötä sähköpostiosoitteesi.' %}
+  {% assign error_email_at = "Sähköpostista puuttuu @ - esim. nimi@gmail.com" %}
+  {% assign error_email_domain = 'Verkkotunnus puuttuu @:n jälkeen - esim. @gmail.com' %}
+  {% assign error_email_dot = "Sähköpostista puuttuu piste - esim. nimi@gmail.com" %}
+  {% assign error_email_end = "Sähköpostin pääte puuttuu - esim. nimi@gmail.com" %}
+  {% assign error_consent = 'Sinun on hyväksyttävä ehdot.' %}
+  {% assign error_heading = 'Virheitä löytyi:' %}
+
+{% elsif lang == 'pl' %}
+  {% comment %}NEEDS REVIEW{% endcomment %}
+  {% assign placeholder = 'Wpisz swój adres e-mail' %}
+  {% assign cta = 'Zapisz się' %}
+  {% assign consent = 'Wyrażam zgodę na otrzymywanie informacji i ofert od JKL Fine Wines drogą e-mailową. Mogę zrezygnować w dowolnym momencie.' %}
+  {% assign success_msg = 'Dziękujemy! Zostałeś zapisany.' %}
+  {% assign error_email_empty = 'Wpisz swój adres e-mail.' %}
+  {% assign error_email_at = "W e-mailu brakuje @ - np. twoje.imie@gmail.com" %}
+  {% assign error_email_domain = 'Brakuje nazwy domeny po @ - np. @gmail.com' %}
+  {% assign error_email_dot = "W e-mailu brakuje kropki - np. twoje.imie@gmail.com" %}
+  {% assign error_email_end = "Brakuje końcówki e-maila - np. twoje.imie@gmail.com" %}
+  {% assign error_consent = 'Musisz zaakceptować warunki.' %}
+  {% assign error_heading = 'Wystąpiły błędy:' %}
+
+{% elsif lang == 'de' %}
+  {% assign placeholder = 'E-Mail-Adresse eingeben' %}
+  {% assign cta = 'Jetzt anmelden' %}
+  {% assign consent = 'Ich stimme zu, dass JKL Fine Wines mir Informationen und Angebote per E-Mail zusendet. Ich kann mich jederzeit abmelden.' %}
+  {% assign success_msg = 'Danke! Du bist jetzt angemeldet.' %}
+  {% assign error_email_empty = 'Gib deine E-Mail-Adresse ein.' %}
+  {% assign error_email_at = "In der E-Mail fehlt ein @ - z.B. dein.name@gmail.com" %}
+  {% assign error_email_domain = 'Domainname fehlt nach @ - z.B. @gmail.com' %}
+  {% assign error_email_dot = "In der E-Mail fehlt ein Punkt - z.B. dein.name@gmail.com" %}
+  {% assign error_email_end = "Die Endung der E-Mail fehlt - z.B. dein.name@gmail.com" %}
+  {% assign error_consent = 'Du musst die Bedingungen akzeptieren.' %}
+  {% assign error_heading = 'Es gibt Fehler:' %}
+
+{% elsif lang == 'et' %}
+  {% comment %}NEEDS REVIEW{% endcomment %}
+  {% assign placeholder = 'Sisesta oma e-posti aadress' %}
+  {% assign cta = 'Liitu' %}
+  {% assign consent = 'Nõustun, et JKL Fine Wines saadab mulle teavet ja pakkumisi e-posti teel. Saan igal ajal loobuda.' %}
+  {% assign success_msg = 'Aitäh! Oled nüüd registreeritud.' %}
+  {% assign error_email_empty = 'Sisesta oma e-posti aadress.' %}
+  {% assign error_email_at = "E-postis puudub @ - nt. sinu.nimi@gmail.com" %}
+  {% assign error_email_domain = 'Domeeninimi puudub pärast @ - nt. @gmail.com' %}
+  {% assign error_email_dot = "E-postis puudub punkt - nt. sinu.nimi@gmail.com" %}
+  {% assign error_email_end = "E-posti lõpp puudub - nt. sinu.nimi@gmail.com" %}
+  {% assign error_consent = 'Pead nõustuma tingimustega.' %}
+  {% assign error_heading = 'Leiti vigu:' %}
+
+{% elsif lang == 'lv' %}
+  {% comment %}NEEDS REVIEW{% endcomment %}
+  {% assign placeholder = 'Ievadi savu e-pasta adresi' %}
+  {% assign cta = 'Pievienoties' %}
+  {% assign consent = 'Piekrītu, ka JKL Fine Wines sūta man informāciju un piedāvājumus pa e-pastu. Varu atteikties jebkurā laikā.' %}
+  {% assign success_msg = 'Paldies! Tu esi reģistrēts.' %}
+  {% assign error_email_empty = 'Ievadi savu e-pasta adresi.' %}
+  {% assign error_email_at = "E-pastā trūkst @ - piem. tavs.vards@gmail.com" %}
+  {% assign error_email_domain = 'Domēna nosaukums trūkst pēc @ - piem. @gmail.com' %}
+  {% assign error_email_dot = "E-pastā trūkst punkta - piem. tavs.vards@gmail.com" %}
+  {% assign error_email_end = "E-pasta beigas trūkst - piem. tavs.vards@gmail.com" %}
+  {% assign error_consent = 'Tev jāpiekrīt noteikumiem.' %}
+  {% assign error_heading = 'Ir kļūdas:' %}
+
+{% elsif lang == 'lt' %}
+  {% comment %}NEEDS REVIEW{% endcomment %}
+  {% assign placeholder = 'Įveskite savo el. pašto adresą' %}
+  {% assign cta = 'Prisijungti' %}
+  {% assign consent = 'Sutinku, kad JKL Fine Wines siųstų man informaciją ir pasiūlymus el. paštu. Galiu atsisakyti bet kuriuo metu.' %}
+  {% assign success_msg = 'Ačiū! Dabar esate užregistruotas.' %}
+  {% assign error_email_empty = 'Įveskite savo el. pašto adresą.' %}
+  {% assign error_email_at = "El. pašte trūksta @ - pvz. jusu.vardas@gmail.com" %}
+  {% assign error_email_domain = 'Domeno pavadinimas trūksta po @ - pvz. @gmail.com' %}
+  {% assign error_email_dot = "El. pašte trūksta taško - pvz. jusu.vardas@gmail.com" %}
+  {% assign error_email_end = "El. pašto pabaiga trūksta - pvz. jusu.vardas@gmail.com" %}
+  {% assign error_consent = 'Turite sutikti su sąlygomis.' %}
+  {% assign error_heading = 'Yra klaidų:' %}
+
+{% elsif lang == 'nl' %}
+  {% assign placeholder = "Vul je e-mailadres in" %}
+  {% assign cta = "Schrijf je in" %}
+  {% assign consent = "Ik ga ermee akkoord dat JKL Fine Wines mij informatie en aanbiedingen per e-mail stuurt. Ik kan me op elk moment afmelden." %}
+  {% assign success_msg = "Bedankt! Je bent nu ingeschreven." %}
+  {% assign error_email_empty = "Vul je e-mailadres in." %}
+  {% assign error_email_at = "Er ontbreekt een @ in het e-mailadres - bijv. jouw.naam@gmail.com" %}
+  {% assign error_email_domain = "De domeinnaam na @ ontbreekt - bijv. @gmail.com" %}
+  {% assign error_email_dot = "Er ontbreekt een punt in het e-mailadres - bijv. jouw.naam@gmail.com" %}
+  {% assign error_email_end = "Het einde van het e-mailadres ontbreekt - bijv. jouw.naam@gmail.com" %}
+  {% assign error_consent = "Je moet akkoord gaan met de voorwaarden." %}
+  {% assign error_heading = "Er zijn fouten:" %}
+
+{% elsif lang == 'fr' %}
+  {% assign placeholder = "Saisissez votre adresse e-mail" %}
+  {% assign cta = "S'inscrire" %}
+  {% assign consent = "J'accepte que JKL Fine Wines m'envoie des informations et des offres par e-mail. Je peux me désinscrire à tout moment." %}
+  {% assign success_msg = "Merci ! Vous êtes maintenant inscrit(e)." %}
+  {% assign error_email_empty = "Saisissez votre adresse e-mail." %}
+  {% assign error_email_at = "Il manque un @ dans l'adresse e-mail - p. ex. votre.nom@gmail.com" %}
+  {% assign error_email_domain = "Le nom de domaine manque après le @ - p. ex. @gmail.com" %}
+  {% assign error_email_dot = "Il manque un point dans l'adresse e-mail - p. ex. votre.nom@gmail.com" %}
+  {% assign error_email_end = "La fin de l'adresse e-mail manque - p. ex. votre.nom@gmail.com" %}
+  {% assign error_consent = "Vous devez accepter les conditions." %}
+  {% assign error_heading = "Des erreurs ont été détectées :" %}
+
+{% else %}
+  {% assign placeholder = "Enter your email address" %}
+  {% assign cta = "Sign up" %}
+  {% assign consent = "I agree that JKL Fine Wines may send me information and offers by email. I can unsubscribe at any time." %}
+  {% assign success_msg = "Thank you! You are now signed up." %}
+  {% assign error_email_empty = "Enter your email address." %}
+  {% assign error_email_at = "The email is missing an @ - e.g. your.name@gmail.com" %}
+  {% assign error_email_domain = "The domain name after @ is missing - e.g. @gmail.com" %}
+  {% assign error_email_dot = "The email is missing a dot - e.g. your.name@gmail.com" %}
+  {% assign error_email_end = "The end of the email is missing - e.g. your.name@gmail.com" %}
+  {% assign error_consent = "You must accept the terms." %}
+  {% assign error_heading = "There are errors:" %}
+
+{% endif %}
+
+{%- comment -%}
+  Valgfri overstyring af knapteksten. Sendes den ikke med, beholder
+  formularen sin egen sprogtekst — så de øvrige steder den bruges
+  (forside, PLP, søgning, klubbanner) er upåvirkede.
+{%- endcomment -%}
+{%- if cta_override != blank -%}
+  {%- assign cta = cta_override -%}
+{%- endif -%}
+{%- comment -%}
+  Samme princip for kvitteringsteksten. Back in stock-modalen lover noget andet
+  end nyhedsbrevet ("vi skriver naar varen er tilbage"), men resten af
+  formularen — validering, consent, fejlbeskeder — er den samme.
+{%- endcomment -%}
+{%- if success_override != blank -%}
+  {%- assign success_msg = success_override -%}
+{%- endif -%}
+{%- comment -%}
+  Tags der skrives paa kunden via Shopifys egen customer-formular. Kalderen kan
+  overskrive hele vaerdien; sendes den ikke med, er det nyhedsbrevets egne tags
+  som foer. Back in stock sender 'newsletter,back-in-stock-<product.id>'.
+{%- endcomment -%}
+{%- assign contact_tags_value = contact_tags | default: 'newsletter,landing' -%}
+{%- comment -%}
+  Kilde-tag: hvilken side tilmeldingen kom fra (signup-forside,
+  signup-nyhedsbrev, signup-kollektion, signup-produkt, signup-soeg,
+  signup-side-<sidens handle>). Lægges oven i kalderens tags, så eksisterende
+  flows virker som før. Tagsene kommer med til Klaviyo under "Shopify Tags".
+  signup-meta (besøg fra Facebook/Instagram) sættes af JS'en nedenfor via
+  assets/jkl-signup-source.js.
+{%- endcomment -%}
+{%- liquid
+  case template.name
+    when 'index'
+      assign signup_source = 'forside'
+    when 'collection'
+      assign signup_source = 'kollektion'
+    when 'product'
+      assign signup_source = 'produkt'
+    when 'search'
+      assign signup_source = 'soeg'
+    when 'page'
+      if template.suffix == 'nyhedsbrev'
+        assign signup_source = 'nyhedsbrev'
+      else
+        assign signup_source = 'side-' | append: page.handle
+      endif
+    else
+      assign signup_source = template.name
+  endcase
+  if signup_source != blank
+    assign contact_tags_value = contact_tags_value | append: ',signup-' | append: signup_source
+  endif
+-%}
+{%- comment -%}
+  Tagget bruges til at afgøre, om kunden allerede er medlem (linje nedenfor).
+  customer_tags_action bruges kun direkte i det skjulte felt i formularen.
+{%- endcomment -%}
+{%- assign customer_tags_tag_value = customer_tags_tag | default: 'bronze' -%}
+{%- comment -%}
+  Klubtilstanden sættes eksplicit af kalderen med member_signup: true.
+
+  Før blev den udledt af customer_tags-parametrene (endpoint sat + tag 'bronze'
+  + action 'add'), så "hvilket tag skriver vi?" og "er det her klubformularen?"
+  var det samme spørgsmål. Skiftede nogen tagget til fx 'silver', ville alle
+  medlemsteksterne stille og roligt forsvinde, uden at medlemslogikken var rørt.
+
+  Kaldere uden parameteren — nyhedsbrevet på kollektions- og søgesiden — får den
+  rene formular og rører aldrig medlemsdelen. Endpointet kræves stadig, da
+  medlemsgrenene skriver via app-proxyen.
+{%- endcomment -%}
+{%- assign is_member_signup = false -%}
+{%- if member_signup and customer_tags_endpoint != blank -%}
+  {%- assign is_member_signup = true -%}
+{%- endif -%}
+{%- assign form_class = 'signup-form' -%}
+{%- comment -%} Uden et eksplicit id giver Shopify alle customer-formularer
+  id="contact_form", og snippetten renderes fra flere sektioner på samme side.
+  form_id sendes ind som section.id af kalderen. JS'en binder på .signup-form,
+  ikke på id'et, så det er frit at ændre. {%- endcomment -%}
+{%- assign signup_form_id = 'jkl-signup-form' -%}
+{%- if form_id != blank -%}
+  {%- assign signup_form_id = signup_form_id | append: '-' | append: form_id -%}
+{%- endif -%}
+{%- assign customer_join_only = false -%}
+{%- assign guest_member_join = false -%}
+{%- assign existing_member_join = false -%}
+{%- if is_member_signup and customer and customer.tags contains customer_tags_tag_value -%}
+  {%- assign existing_member_join = true -%}
+  {%- assign success_msg = 'jkl.member_already' | t -%}
+{%- elsif is_member_signup and customer -%}
+  {%- assign customer_join_only = true -%}
+  {%- assign cta = 'jkl.member_join_cta' | t -%}
+  {%- assign consent = 'jkl.member_join_consent' | t -%}
+  {%- assign success_msg = 'jkl.member_already' | t -%}
+  {%- assign form_class = form_class | append: ' signup-form--customer-join' -%}
+{%- elsif is_member_signup -%}
+  {%- assign guest_member_join = true -%}
+{%- endif -%}
+
+<style>
+  .signup-form .h-captcha { position: absolute !important; width: 0 !important; height: 0 !important; overflow: hidden !important; }
+  .signup-form-errors { display: none; color: red; margin-bottom: -8px; font-size: 14px; }
+  .signup-form-errors.is-visible { display: block; text-align: left; margin-bottom: 0px; }
+  .signup-form-errors ul { margin: 4px 0 0; padding-left: 18px; }
+  .signup-form-errors li { list-style: disc; }
+  /* Klubbens CTA'er. Sætter selv baggrunden og læser derfor ikke
+     --surface-fg, som nyhedsbrevsknappen bruger — de to kan styles hver for
+     sig. */
+  .signup-form-login-btn,
+  .signup-form--customer-join .signup-form-btn {
+    color: var(--color-cream);
+    background-color: var(--color-burnt-orange);
+    border-color: var(--color-burnt-orange);
+  }
+  .signup-form-login-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+  .signup-form--customer-join {
+    align-items: center;
+  }
+  .signup-form--customer-join .signup-form-btn {
+    min-width: 260px;
+    font-size: 14px;
+  }
+  .signup-form--customer-join .signup-form-consent {
+    color: #000;
+  }
+  .signup-form-member-message {
+    margin: 0;
+    color: #000;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1.4;
+    text-align: center;
+  }
+</style>
+
+{% if existing_member_join %}
+  <p class="signup-form-member-message"><strong>{{ success_msg }}</strong></p>
+{% elsif guest_member_join %}
+  {%- assign return_path = request.path | url_encode -%}
+  {%- assign login_url = routes.account_login_url | append: '?return_url=' | append: return_path -%}
+  <a class="signup-form-btn signup-form-login-btn" href="{{ login_url }}">
+    {{ 'jkl.member_join_login' | t }}
+  </a>
+{% else %}
+{%- comment -%}
+  novalidate saettes ogsaa af JS'en nedenfor, men kun paa de formularer der
+  fandtes da scriptet koerte. PDP'ens aargangsvaelger udskifter hele sektionen
+  med outerHTML, og den nye formular ville derfor faa browserens indbyggede
+  validering i stedet for vores egne fejlbeskeder — attributten her daekker den.
+{%- endcomment -%}
+{% form 'customer', id: signup_form_id, class: form_class, novalidate: 'novalidate' %}
+  {% if customer_tags_endpoint != blank %}
+    <input type="hidden" data-customer-tags-endpoint value="{{ customer_tags_endpoint | escape }}">
+    <input type="hidden" data-customer-tags-shop-id value="{{ shop.permanent_domain | default: 'johnsonwine.myshopify.com' | escape }}">
+    <input type="hidden" data-customer-tags-customer-id value="{% if customer %}{{ customer.id }}{% else %}1234567890{% endif %}">
+    <input type="hidden" data-customer-tags-tag value="{{ customer_tags_tag | default: 'bronze' | escape }}">
+    <input type="hidden" data-customer-tags-action value="{{ customer_tags_action | default: 'add' | escape }}">
+    <input type="hidden" data-customer-tags-locale value="{{ request.locale.iso_code | escape }}">
+  {% endif %}
+  {% if customer_join_only and customer %}
+    <input type="hidden" data-customer-tags-email value="{{ customer.email | escape }}">
+  {% endif %}
+  <input type="hidden" name="contact[tags]" value="{{ contact_tags_value | escape }}" data-signup-source="{{ signup_source | escape }}">
+  <input type="hidden" name="contact[accepts_marketing]" value="true">
+  <div class="signup-form-errors"
+    data-heading="{{ error_heading }}"
+    data-email-empty="{{ error_email_empty }}"
+    data-email-at="{{ error_email_at }}"
+    data-email-domain="{{ error_email_domain }}"
+    data-email-dot="{{ error_email_dot }}"
+    data-email-end="{{ error_email_end }}"
+    data-consent="{{ error_consent }}">
+  </div>
+  <div class="signup-form-row">
+    {% unless customer_join_only %}
+      <input type="email" name="contact[email]" class="signup-form-input" placeholder="{{ placeholder }}">
+    {% endunless %}
+    <button type="submit" class="signup-form-btn">{{ cta }}</button>
+  </div>
+  <label class="signup-form-consent">
+    <input type="checkbox">
+    <span class="signup-form-checkmark"></span>
+    <span>{{ consent }}</span>
+  </label>
+  <p class="signup-form-success" style="display:none;"><strong>{{ success_msg }}</strong></p>
+{% endform %}
+{% endif %}
+
+<script>
+  if (!window.__signupFormInit) {
+    window.__signupFormInit = true;
+    document.querySelectorAll('.signup-form').forEach(function(f) {
+      f.setAttribute('novalidate', '');
+    });
+    function updateErrors(f) {
+      var box = f.querySelector('.signup-form-errors');
+      var emailInput = f.querySelector('input[type="email"]');
+      var cb = f.querySelector('.signup-form-consent input[type="checkbox"]');
+      var checkmark = f.querySelector('.signup-form-checkmark');
+      var errors = [];
+      var emailValid = true;
+      if (emailInput) {
+        var val = emailInput.value.trim();
+        if (!val) {
+          errors.push(box.dataset.emailEmpty);
+        } else if (val.indexOf('@') === -1) {
+          errors.push(box.dataset.emailAt);
+        } else {
+          var domain = val.split('@')[1];
+          var dotPos = domain ? domain.indexOf('.') : -1;
+          if (!domain || dotPos === -1) {
+            errors.push(box.dataset.emailDot);
+          } else if (dotPos === 0) {
+            errors.push(box.dataset.emailDomain);
+          } else if (domain.endsWith('.')) {
+            errors.push(box.dataset.emailEnd);
+          }
+        }
+        emailValid = errors.length === 0;
+      }
+      if (!cb.checked) {
+        errors.push(box.dataset.consent);
+      }
+      if (emailInput) emailInput.style.borderColor = emailValid ? '' : 'red';
+      checkmark.style.borderColor = cb.checked ? '' : 'red';
+      if (errors.length > 0) {
+        box.innerHTML = '<strong>' + box.dataset.heading + '</strong><ul>' +
+          errors.map(function(e) { return '<li>' + e + '</li>'; }).join('') + '</ul>';
+        box.classList.add('is-visible');
+      } else {
+        box.classList.remove('is-visible');
+        box.innerHTML = '';
+      }
+      return errors.length === 0;
+    }
+    document.addEventListener('change', function(e) {
+      var cb = e.target;
+      if (cb.type !== 'checkbox' || !cb.closest('.signup-form-consent')) return;
+      var f = cb.closest('.signup-form');
+      if (f.querySelector('.signup-form-errors.is-visible')) updateErrors(f);
+    });
+    document.addEventListener('input', function(e) {
+      if (e.target.type !== 'email' || !e.target.closest('.signup-form')) return;
+      var f = e.target.closest('.signup-form');
+      if (f.querySelector('.signup-form-errors.is-visible')) updateErrors(f);
+    });
+    function submitForm(f) {
+      var customerTagsEndpoint = f.querySelector('[data-customer-tags-endpoint]');
+      if (customerTagsEndpoint) { 
+        var localeInput = f.querySelector('[data-customer-tags-locale]');
+        var locale = localeInput && localeInput.value
+          ? localeInput.value
+          : window.Shopify && window.Shopify.locale
+            ? window.Shopify.locale
+            : document.documentElement.lang || '';
+        var payload = {
+          method: 'update_customer_tags',
+          email: (f.querySelector('input[type="email"]') || f.querySelector('[data-customer-tags-email]')).value.trim(),
+          locale: locale,
+          action: f.querySelector('[data-customer-tags-action]').value,
+          tags: [f.querySelector('[data-customer-tags-tag]').value],
+          metafields: [
+            {
+              key: 'membership',
+              type: 'json',
+              value: [f.querySelector('[data-customer-tags-tag]').value]
+            },
+            {
+              key: 'has_tickets',
+              type: 'number_integer',
+              value: "1"
+            }
+          ]
+        };
+
+        f.querySelector('.signup-form-btn').disabled = true;
+
+        fetch(customerTagsEndpoint.value, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        })
+          .then(function(response) {
+            return response.json().catch(function() {
+              return {};
+            }).then(function(data) {
+              if (!response.ok || data.success === false) {
+                var requestError = new Error(data.error || data.message || 'Unable to join right now. Please try again.');
+                requestError.code = data.code;
+                throw requestError;
+              }
+
+              return data;
+            });
+          })
+          .then(function(resp) {
+            
+            f.querySelector('.signup-form-row').style.display = 'none';
+            f.querySelector('.signup-form-consent').style.display = 'none';
+            f.querySelector('.signup-form-errors').classList.remove('is-visible');
+            f.querySelector('.signup-form-success').style.display = 'block';
+
+            if(resp?.mode == 'simple'){
+              window.setTimeout(function() {
+                window.location.href = '/collections/medlemmer';
+              }, 2000);
+            }
+            
+          })
+          .catch(function(error) {
+            var box = f.querySelector('.signup-form-errors');
+            var strong = document.createElement('strong');
+            strong.textContent = error.message || 'Unable to join right now. Please try again.';
+            box.replaceChildren(strong);
+            box.classList.add('is-visible');
+
+            if (error.code === 'customer_not_signed_in') { 
+              window.setTimeout(function() {
+                 window.location.href = '/account/login?return_url=' + encodeURIComponent(location.pathname);
+              }, 2000);
+            }
+          })
+          .finally(function() {
+            f.querySelector('.signup-form-btn').disabled = false;
+          });
+
+        return;
+      }
+
+      // Kom besøget fra Facebook/Instagram (inden for 5 dage)? Så får kunden
+      // også tagget signup-meta. Må aldrig stoppe selve tilmeldingen.
+      try {
+        var tagsInput = f.querySelector('input[name="contact[tags]"]');
+        if (tagsInput && window.JKLSignupSource && window.JKLSignupSource.fromMeta()) {
+          tagsInput.value = window.JKLSignupSource.addTag(tagsInput.value, 'signup-meta');
+        }
+      } catch (err) { /* tilmeld uden Meta-tag */ }
+
+      // Fortæl Shopifys pixels (Tracklution) om tilmeldingen, så Shopifys
+      // Lead kan kobles til besøget. Må heller aldrig stoppe tilmeldingen.
+      try {
+        var emailField = f.querySelector('input[type="email"]');
+        var sourceField = f.querySelector('[data-signup-source]');
+        if (emailField && window.JKLSignupSource && window.JKLSignupSource.publishSignup) {
+          window.JKLSignupSource.publishSignup(emailField.value, sourceField ? sourceField.getAttribute('data-signup-source') : '');
+        }
+      } catch (err) { /* tilmeld uden besked til pixels */ }
+
+      // Annoncens UTM-felter og siden til kundens Klaviyo-profil
+      // ("Signup Campaign", "Signup Ad" ...). Må heller aldrig stoppe tilmeldingen.
+      try {
+        var klaviyoEmail = f.querySelector('input[type="email"]');
+        var klaviyoSource = f.querySelector('[data-signup-source]');
+        if (klaviyoEmail && window.JKLSignupSource && window.JKLSignupSource.sendKlaviyoSignup) {
+          window.JKLSignupSource.sendKlaviyoSignup(klaviyoEmail.value, klaviyoSource ? klaviyoSource.getAttribute('data-signup-source') : '');
+        }
+      } catch (err) { /* tilmeld uden Klaviyo-felter */ }
+
+      var iframeName = 'signup-target-' + Date.now();
+      var iframe = document.createElement('iframe');
+      iframe.name = iframeName;
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+      f.setAttribute('target', iframeName);
+      iframe.addEventListener('load', function() {
+        f.removeAttribute('target');
+        iframe.remove();
+        f.querySelector('.signup-form-row').style.display = 'none';
+        f.querySelector('.signup-form-consent').style.display = 'none';
+        f.querySelector('.signup-form-errors').classList.remove('is-visible');
+        f.querySelector('.signup-form-success').style.display = 'block';
+      });
+      f.submit();
+    }
+    document.addEventListener('submit', function(e) {
+      var f = e.target;
+      if (!f.classList.contains('signup-form')) f = f.closest('.signup-form');
+      if (!f) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (!updateErrors(f)) return;
+      submitForm(f);
+    }, true);
+  }
+</script>

@@ -1,0 +1,70 @@
+{%- comment -%}
+  PDP-prisen for en vin, der kun har en enkeltflaskepris — ingen kassepris og
+  ingen medlemspris. Erstatter boks-visningen (pdp-price-simple) i det tilfælde,
+  fordi der ikke er noget at vælge imellem.
+
+  Uden tilbud: overskrift + pris "299 kr per flaska".
+  Med tilbud:  badges "På erbjudande" + "Du sparar x%", overskrift,
+               overstreget før-pris og tilbudsprisen i stort.
+
+  Vælges i pdp-price.liquid, som også regner tallene ud.
+  Required: single_price, currency
+  Optional: single_price_before (kun ved tilbud), save_percent, unit_key,
+            sale_field ('event_price' giver badget "Kampanjpris"),
+            is_member_price (badget hedder "JKL Club-pris"),
+            member_join (true for ikke-medlemmer ved klubpris: pil, "Bli medlem och
+              spara x kr" og "redan medlem? Logga in här"),
+            return_url (siden kunden sendes tilbage til efter login)
+{%- endcomment -%}
+{%- assign unit_label = unit_key | default: 'jkl.per_bottle' | t | downcase -%}
+<div class="pdp-price-single-choice{% if single_price_before %} pdp-price-single-choice--offer{% endif %}{% if is_member_price %} pdp-price-single-choice--member{% endif %}">
+  {%- if single_price_before -%}
+    <div class="pdp-price-single-choice__badges">
+      {%- comment -%} Kampagne (event_price) hedder "Kampanjpris", tilbud "På erbjudande". {%- endcomment -%}
+      {%- if is_member_price -%}
+        <span class="pdp-price-single-choice__badge">{{ 'jkl.club_price' | t }}</span>
+      {%- elsif sale_field == 'event_price' -%}
+        <span class="pdp-price-single-choice__badge">{{ 'jkl.single_choice_campaign' | t }}</span>
+      {%- else -%}
+        <span class="pdp-price-single-choice__badge">{{ 'jkl.single_choice_on_offer' | t }}</span>
+      {%- endif -%}
+      {%- assign save_percent_num = save_percent | strip | plus: 0 -%}
+      {%- if save_percent_num > 0 -%}
+        <span class="pdp-price-single-choice__badge pdp-price-single-choice__badge--strong">{{ 'jkl.single_choice_you_save' | t: percent: save_percent_num }}</span>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <p class="pdp-price-single-choice__title">{{ 'jkl.single_choice_title' | t }}</p>
+  <p class="pdp-price-single-choice__text">{{ 'jkl.single_choice_text' | t }}</p>
+
+  {%- if single_price_before -%}
+    <p class="pdp-price-single-choice__before">
+      <s>{% render 'format-amount', amount: single_price_before %} {{ currency | downcase }}</s>
+    </p>
+  {%- endif -%}
+
+  <p class="pdp-price-single-choice__price">
+    <span class="pdp-price-single-choice__amount">{% render 'format-amount', amount: single_price %} {{ currency | downcase }}</span>
+    <span class="pdp-price-single-choice__unit">{{ unit_label }}</span>
+  </p>
+
+  {%- if member_join -%}
+    {%- liquid
+      assign club_url = pages['jkl-club'].url | default: '/pages/jkl-club'
+      assign login_return = return_url | default: request.path | url_encode
+      assign login_url = routes.account_login_url | append: '?return_url=' | append: login_return
+      # Besparelsen pr. flaske: normalpris minus klubpris.
+      assign join_save = single_price_before | minus: single_price
+    -%}
+    {%- capture join_amount -%}{% render 'format-amount', amount: join_save %} {{ currency | downcase }}{%- endcapture -%}
+    <div class="pdp-price-single-choice__join">
+      <svg class="pdp-price-single-choice__arrow" width="34" height="30" viewBox="0 0 34 30" fill="none" aria-hidden="true" focusable="false">
+        <path d="M4 3c-1 9 3 17 22 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M20 15l7 7-8 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <a href="{{ club_url }}" class="pdp-price-single-choice__teaser">{{ 'jkl.single_choice_join_save_html' | t: amount: join_amount }}</a>
+      <a href="{{ login_url }}" class="pdp-price-single-choice__login">{{ 'jkl.single_choice_already_member_html' | t }}</a>
+    </div>
+  {%- endif -%}
+</div>

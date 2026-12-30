@@ -1,0 +1,177 @@
+{% doc %}
+  Renders all meta tags for the page including Open Graph, Twitter Cards, and SEO tags.
+
+  @param {object} [product] - The product object, available on product pages for price meta tags.
+{% enddoc %}
+
+{%- liquid
+  # PDP'ens titel bygges altid efter mønsteret "[Vinnavn] från [Producent]",
+  # også når der står en SEO-titel på produktet i admin — alle produktsider skal
+  # have samme opbygning.
+  #
+  # Årgangen er bevidst udeladt. Søskendeårgange ligger som separate produkter,
+  # og med årgangen i titlen fik den samme vin en ny titel for hvert år.
+  # Breadcrumb og JSON-LD (seo-schema-breadcrumbs.liquid) har stadig årgangen —
+  # de peger på den konkrete flaske, titlen på vinen.
+  assign pdp_title = ''
+  if request.page_type == 'product'
+    assign meta_variant = product.selected_or_first_available_variant
+
+    assign meta_volume_cl = product.metafields.custom.volume | plus: 0
+    assign meta_bottle_label = ''
+    if meta_volume_cl == 150
+      assign meta_bottle_label = 'Magnum'
+    endif
+
+    assign pdp_title = product.title | strip
+
+    # Magnum sættes uden bindestreg her, modsat breadcrumb og JSON-LD, så titlen
+    # læses som ét vinnavn: "Barolo Riserva Magnum från ...".
+    if meta_bottle_label != blank
+      assign pdp_title = pdp_title | append: ' ' | append: meta_bottle_label
+    endif
+
+    # Producentnavnet ligger på vendor-metaobjektet; product.vendor er fallback,
+    # og mangler begge, udelades "från ..." helt frem for at ende på et løst ord.
+    assign meta_producer = product.metafields.custom.vendor.value.name | default: product.vendor
+    if meta_producer != blank
+      assign meta_from = 'jkl.meta_title_from' | t
+      assign pdp_title = pdp_title | append: ' ' | append: meta_from | append: ' ' | append: meta_producer
+    endif
+  endif
+
+  assign og_title = pdp_title | default: page_title | default: shop.name
+  assign og_url = canonical_url | default: request.origin
+  assign og_type = 'website'
+
+  if request.page_type == 'product'
+    assign og_type = 'product'
+  elsif request.page_type == 'article'
+    assign og_type = 'article'
+  elsif request.page_type == 'password'
+    assign og_url = request.origin
+  endif
+
+  # Produkter uden udfyldt SEO-beskrivelse i admin falder tilbage til variantens
+  # short_description — samme tekst som vises øverst på PDP'en. strip_html fordi
+  # metafeltet kan indeholde rich text.
+  assign meta_description = page_description
+  if meta_description == blank and request.page_type == 'product'
+    assign meta_description = meta_variant.metafields.custom.short_description
+  endif
+  assign meta_description = meta_description | strip_html | strip_newlines | truncate: 160
+
+  assign og_description = meta_description | default: shop.description | default: shop.name
+%}
+
+<meta charset="utf-8">
+<title>
+  {{- og_title }}
+  {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
+  {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
+  {%- comment -%}
+    Butiksnavnet tilføjes bevidst IKKE automatisk til title-tagget.
+    Skal shop.name med på en bestemt side, skrives det direkte i sidens
+    SEO-titel i Shopify admin.
+  {%- endcomment -%}
+</title>
+<meta
+  http-equiv="X-UA-Compatible"
+  content="IE=edge"
+>
+<meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+>
+<meta
+  name="view-transition"
+  content="same-origin"
+>
+<meta
+  name="theme-color"
+  content=""
+>
+
+
+<meta
+  property="og:site_name"
+  content="{{ shop.name }}"
+>
+<meta
+  property="og:url"
+  content="{{ og_url }}"
+>
+<meta
+  property="og:title"
+  content="{{ og_title | escape }}"
+>
+<meta
+  property="og:type"
+  content="{{ og_type }}"
+>
+<meta
+  property="og:description"
+  content="{{ og_description | escape }}"
+>
+
+{%- if page_image -%}
+  <meta
+    property="og:image"
+    content="http:{{ page_image | image_url }}"
+  >
+  <meta
+    property="og:image:secure_url"
+    content="https:{{ page_image | image_url }}"
+  >
+  <meta
+    property="og:image:width"
+    content="{{ page_image.width }}"
+  >
+  <meta
+    property="og:image:height"
+    content="{{ page_image.height }}"
+  >
+{%- endif -%}
+
+{%- if request.page_type == 'product' -%}
+  <meta
+    property="og:price:amount"
+    content="{{ product.price | money_without_currency | strip_html }}"
+  >
+  <meta
+    property="og:price:currency"
+    content="{{ cart.currency.iso_code }}"
+  >
+{%- endif -%}
+
+{%- if settings.social_twitter_link != blank -%}
+  <meta
+    name="twitter:site"
+    content="{{ settings.social_twitter_link | split: 'twitter.com/' | last | prepend: '@' }}"
+  >
+{%- endif -%}
+<meta
+  name="twitter:card"
+  content="summary_large_image"
+>
+<meta
+  name="twitter:title"
+  content="{{ og_title | escape }}"
+>
+<meta
+  name="twitter:description"
+  content="{{ og_description | escape }}"
+>
+
+
+<link
+  rel="canonical"
+  href="{{ canonical_url }}"
+>
+
+{% if meta_description != blank %}
+  <meta
+    name="description"
+    content="{{ meta_description | escape }}"
+  >
+{% endif %}

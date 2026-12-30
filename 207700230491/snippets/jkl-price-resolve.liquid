@@ -1,0 +1,130 @@
+{%- comment -%}
+  Udskriver den pris, PDP'en rent faktisk viser for en variant, som et rent tal
+  uden valuta og formatering — til brug i JSON-LD.
+
+  Udvælgelsen er den samme som i pdp-price.liquid: medlemspris slår tilbud,
+  tilbud slår normalpris, og bundle-tieren (qty > 1) bruges i stedet for
+  enkeltflasken, når varianten er sat til volumenpris. Ændres rækkefølgen i
+  prisblokken, skal den ændres her — ellers viser schemaet en anden pris end
+  siden.
+
+  Priserne ligger i variant-metafeltet custom.prices som JSON med en blok pr.
+  land, ligesom i jkl-price-available.liquid. Er der ingen brugbar pris for det
+  aktive land, udskrives intet — så kan kalderen udelade hele Offer'en frem for
+  at sende 0, som variant.price ville give på de varer.
+
+  Parametre:
+    variant - varianten der skal prisfastsættes (falder tilbage på den viste)
+    output  - 'price' (standard) eller 'qty'. 'qty' giver antallet, prisen
+              gælder fra — 1 på enkeltflasker, bundle-tierens qty på varianter
+              med volumenpris. Bruges til eligibleQuantity i JSON-LD, så
+              schemaet ikke udsender en volumenpris som var den prisen for én.
+
+  Brug:
+    {%- raw -%}{%- capture offer_price %}{% render 'jkl-price-resolve', variant: variant %}{% endcapture -%}{%- endraw -%}
+    {%- raw -%}{%- assign offer_price = offer_price | strip -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  unless variant
+    assign variant = product.selected_or_first_available_variant
+  endunless
+
+  # Samme afgoerelse som PDP-prisblokken — se jkl-pdp-price-config.
+  capture price_flags
+    render 'jkl-pdp-price-config', variant: variant
+  endcapture
+  assign price_flags = price_flags | strip | split: '|'
+  assign show_volume_price = false
+  if price_flags[0] == '1'
+    assign show_volume_price = true
+  endif
+  assign show_member_price = false
+  if price_flags[1] == '1'
+    assign show_member_price = true
+  endif
+  assign sale_field = price_flags[2] | default: ''
+  assign on_sale_for_all = false
+  if sale_field != blank
+    assign on_sale_for_all = true
+  endif
+  assign member_sale_field = price_flags[4] | default: ''
+  assign on_sale_for_members = false
+  if price_flags[6] == '1'
+    assign on_sale_for_members = true
+  endif
+
+  assign country_data = variant.metafields.custom.prices.value[localization.country.iso_code]
+
+  assign single_tier = nil
+  assign bundle_tier = nil
+  for tier in country_data.none_member
+    if tier.qty == 1
+      assign single_tier = tier
+    else
+      assign bundle_tier = tier
+    endif
+  endfor
+
+  assign member_single_tier = nil
+  assign member_bundle_tier = nil
+  for tier in country_data.member.bronze
+    if tier.qty == 1
+      assign member_single_tier = tier
+    else
+      assign member_bundle_tier = tier
+    endif
+  endfor
+
+  if show_volume_price and bundle_tier == nil
+    assign show_volume_price = false
+  endif
+
+  if show_volume_price
+    assign active_tier = bundle_tier
+    assign active_member_tier = member_bundle_tier
+  else
+    assign active_tier = single_tier
+    assign active_member_tier = member_single_tier
+  endif
+
+  if show_member_price
+    assign resolved_price = active_member_tier.price
+    if on_sale_for_members and member_sale_field != blank
+      assign member_sale_candidate = active_member_tier[member_sale_field] | plus: 0
+      assign member_base_price = active_member_tier.price | plus: 0
+      if member_sale_candidate > 0 and member_sale_candidate < member_base_price
+        assign resolved_price = member_sale_candidate
+      endif
+    endif
+  elsif on_sale_for_all
+    assign resolved_price = active_tier[sale_field]
+  else
+    assign resolved_price = active_tier.price
+  endif
+
+  assign resolved_qty = active_tier.qty
+
+  # Mangler medlems- eller tilbudsprisen på en variant, der ellers er flaget til
+  # det, falder prisblokken tilbage på den almindelige tier. Samme her.
+  if resolved_price == blank
+    assign resolved_price = active_tier.price
+  endif
+  # Falder vi helt tilbage på enkeltflasken, skal antallet følge med — ellers
+  # ville schemaet love en volumenpris, der ikke bliver udskrevet.
+  if resolved_price == blank
+    assign resolved_price = single_tier.price
+    assign resolved_qty = single_tier.qty
+  endif
+  if resolved_qty == blank
+    assign resolved_qty = 1
+  endif
+
+  assign resolved_number = resolved_price | plus: 0
+  if resolved_number > 0
+    if output == 'qty'
+      echo resolved_qty
+    else
+      echo resolved_price
+    endif
+  endif
+-%}

@@ -1,0 +1,49 @@
+{%- comment -%}
+  Renders the single member price variant.
+  Required: single_price, member_price, member_price_save_amount,
+            member_price_save_percent, member_point, currency
+  Optional: scope (class prefix, default 'pdp')
+{%- endcomment -%}
+{%- assign scope = scope | default: 'pdp' -%}
+<div class="{{ scope }}-pricing {{ scope }}-pricing--single-memberprice">
+  <span class="{{ scope }}-save-badge">{{ 'jkl.save_percent' | t: percent: member_price_save_percent }}</span>
+
+  <div class="{{ scope }}-price-section">
+    <span class="{{ scope }}-price-label">{{ 'jkl.members_offer' | t }}</span>
+    <div class="{{ scope }}-price-row">
+      <span class="{{ scope }}-price">{% render 'format-amount', amount: member_price %}</span>
+      <span class="{{ scope }}-currency">{{ currency | downcase }}</span>
+      {%- unless scope == 'search' -%}
+        <span class="save-badge">{{ 'jkl.save' | t }} {% render 'format-amount', amount: member_price_save_amount %}</span>
+      {%- endunless -%}
+      {%- comment -%}
+        En smagekasse uden maengderabat lander her og ikke i bundle-varianten,
+        fordi qty_bulk_size er 1. Noten forklarer at medlemsprisen gaelder hele
+        kassen. Almindelige enkeltflasker har ingen betingelse at forklare og
+        faar derfor ingen note — som hidtil.
+      {%- endcomment -%}
+      {%- if scope == 'plp' and is_case -%}
+        <span class="{{ scope }}-club-note {{ scope }}-member-label">{{ 'jkl.member_price_case' | t }}</span>
+      {%- endif -%}
+    </div>
+    {%- assign search_save_amount = member_price_save_amount | plus: 0 -%}
+    {%- if scope == 'search' and search_save_amount > 0 -%}
+      <span class="save-badge">{{ 'jkl.save' | t }} {% render 'format-amount', amount: member_price_save_amount %}</span>
+    {%- endif -%}
+    {%- comment -%}
+      Klubpoint midlertidigt skjult på PDP og PLP. Tidligere markup:
+
+      {%- unless scope == 'search' -%}
+        <span class="{{ scope }}-club-note">{{ 'jkl.earn' | t }} <span class="{{ scope }}-points-value">{% render 'format-amount', amount: member_point %}</span> {{ 'jkl.club_points' | t }}</span>
+      {%- endunless -%}
+    {%- endcomment -%}
+  </div>
+
+  <div class="{{ scope }}-member-prices">
+    <span class="{{ scope }}-price-label">{{ 'jkl.standard_prices' | t }}</span>
+    <div class="{{ scope }}-member-price-row">
+      <span class="{{ scope }}-member-value">{% render 'format-amount', amount: single_price %} {{ currency | downcase }}</span>
+      <span class="{{ scope }}-member-label">{{ unit_key | default: 'jkl.per_bottle' | t }}</span>
+    </div>
+  </div>
+</div>

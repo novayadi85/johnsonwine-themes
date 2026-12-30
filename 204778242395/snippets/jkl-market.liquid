@@ -1,0 +1,104 @@
+{%- comment -%}
+  Finder kundens post i metaobjektet "Markets" (type markets) i Shopify admin
+  og udskriver den som én linje, adskilt af |:
+
+    fundet|åben|fri_fra|fragt|fragt_medlem|google|handle
+
+    fundet        1 hvis der er en aktiv post for domænet eller landet, ellers 0
+    åben          1 når "Åben for salg" er slået til
+    fri_fra       "Gratis fragt fra" i øre/cent, eller tom
+    fragt         "Billigste fragtpris" i øre/cent, eller tom
+    fragt_medlem  "Billigste fragtpris - medlemmer" i øre/cent, eller tom
+    google        1 når "Vis på Google" er slået til
+    handle        postens handle (fx se), så kalderen kan slå posten op med
+                  metaobjects.markets[handle] og læse flere felter (fx footerens
+                  adresse). Tom uden post.
+
+  Felter i admin (nøgler): lande_domaene, aben_for_salg, gratis_fragt_fra,
+  billigste_fragtpris, billigste_fragtpris_medlemmer, vis_pa_google.
+
+  "Lande domæne" kan være landekoder (SE eller LV, EE) og/eller domæner
+  (jklfinewines.fi). Et domæne vinder over en landekode. Kun aktive poster
+  ses — kladder ignoreres af Shopify.
+
+  Beløbene står i markedets egen valuta. De bruges kun, når kurvens valuta er
+  landets valuta, så et beløb i kroner aldrig vises som euro.
+
+  Uden post er siden åben for salg og synlig på Google, og kurven skriver
+  "beregnes i kassen". Om et land overhovedet kan handle, afgør Shopify
+  Markets (aktivt marked + fragt) — posten bruges til at lukke et aktivt
+  marked, til Google og til fragtpriserne i kurven.
+
+  Brug:
+    {%- raw -%}{%- capture jkl_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+    {%- assign jkl_market = jkl_market | strip | split: '|' -%}
+    {%- if jkl_market[1] == '1' -%} åben {%- endif -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign host = request.host | downcase
+  assign country = localization.country.iso_code | upcase
+  assign hit = nil
+
+  # Først domæne, så land — et domæne er mere præcist end et land.
+  for pass in (1..2)
+    for entry in metaobjects.markets.values
+      assign keys = entry.lande_domaene.value | replace: ' ', '' | split: ','
+      for key in keys
+        if pass == 1
+          assign key_host = key | downcase
+          if key_host == host
+            assign hit = entry
+            break
+          endif
+        else
+          assign key_country = key | upcase
+          if key_country == country
+            assign hit = entry
+            break
+          endif
+        endif
+      endfor
+      if hit
+        break
+      endif
+    endfor
+    if hit
+      break
+    endif
+  endfor
+
+  if hit
+    assign currency_ok = false
+    if cart.currency.iso_code == localization.country.currency.iso_code
+      assign currency_ok = true
+    endif
+
+    assign open = '0'
+    if hit.aben_for_salg.value == true
+      assign open = '1'
+    endif
+    assign google = '0'
+    if hit.vis_pa_google.value == true
+      assign google = '1'
+    endif
+
+    assign free_from = ''
+    assign ship = ''
+    assign ship_member = ''
+    if currency_ok
+      if hit.gratis_fragt_fra.value != blank
+        assign free_from = hit.gratis_fragt_fra.value | times: 100 | round
+      endif
+      if hit.billigste_fragtpris.value != blank
+        assign ship = hit.billigste_fragtpris.value | times: 100 | round
+      endif
+      if hit.billigste_fragtpris_medlemmer.value != blank
+        assign ship_member = hit.billigste_fragtpris_medlemmer.value | times: 100 | round
+      endif
+    endif
+
+    echo '1|' | append: open | append: '|' | append: free_from | append: '|' | append: ship | append: '|' | append: ship_member | append: '|' | append: google | append: '|' | append: hit.system.handle
+  else
+    echo '0|1||||1'
+  endif
+-%}

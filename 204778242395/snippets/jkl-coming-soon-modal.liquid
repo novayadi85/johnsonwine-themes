@@ -1,0 +1,246 @@
+{%- comment -%}
+  "Vi åbner snart"-modal med tilmelding til nyhedsbrevet.
+
+  Vises kun, når kundens land har en post i metaobjektet Markets med "Åben for
+  salg" slået fra (se jkl-market). Renderes fra layout/theme.liquid.
+
+  Åbner af sig selv ved første besøg. Lukker kunden den, vises den ikke igen i
+  7 dage; tilmelder kunden sig, vises den ikke igen i et år. Det huskes pr. land
+  i browserens localStorage. Kan også åbnes med window.openComingSoon() eller et
+  element med data-jkl-soon-open (fx knappen i kurven).
+
+  Tilmeldingen bruger den fælles nyhedsbrevsformular (jkl-signup-form) og
+  skriver tagsene newsletter, coming-soon og coming-soon-<land> på kunden, så
+  der kan sendes besked til netop dem, når landet åbner.
+{%- endcomment -%}
+{%- liquid
+  assign soon_country = localization.country.iso_code | downcase
+  assign soon_tags = 'newsletter,coming-soon,coming-soon-' | append: soon_country
+  assign soon_success = 'jkl.coming_soon.success' | t
+-%}
+<style>
+  .jkl-soon-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .jkl-soon-overlay.is-open { display: flex; }
+  .jkl-soon-backdrop { position: absolute; inset: 0; }
+
+  /* Billede til venstre, indhold til højre. Under 700px lægger billedet sig
+     som en smal stribe øverst. */
+  .jkl-soon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    width: 100%;
+    max-width: 800px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    border-radius: 2px;
+    background: #fffcf5;
+    box-shadow: 0 12px 40px rgba(26, 25, 20, 0.25);
+    color: var(--color-green-coal, #1a1914);
+    /* Nyhedsbrevsknappen læser sine farver herfra (se .plp-empty-signup). */
+    --surface-fg: var(--color-burgundy, #370511);
+    --surface-bg: var(--color-cream, #fff3da);
+  }
+  .jkl-soon-media { position: relative; min-height: 100%; }
+  .jkl-soon-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .jkl-soon-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 56px 48px 40px;
+  }
+
+  .jkl-soon-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #fffcf5;
+    cursor: pointer;
+    color: inherit;
+  }
+  .jkl-soon-close::before,
+  .jkl-soon-close::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 15px;
+    height: 1.5px;
+    background: currentColor;
+  }
+  .jkl-soon-close::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .jkl-soon-close::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+
+  .jkl-soon-eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-serif);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-burgundy, #370511);
+  }
+  .jkl-soon-title {
+    margin: 0 0 14px;
+    font-family: 'Gascogne', serif;
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.15;
+  }
+  .jkl-soon-text {
+    margin: 0 0 28px;
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  /* Den fælles formular krymper som standard til sit indhold
+     (align-items: flex-start). Her skal den fylde hele bredden. */
+  .jkl-soon .signup-form { align-items: stretch; width: 100%; margin-top: 0; gap: 14px; }
+  .jkl-soon .signup-form-row { display: flex; gap: 8px; width: 100%; }
+  .jkl-soon .signup-form-input { flex: 1 1 auto; width: auto; min-width: 0; font-size: 15px; }
+  .jkl-soon .signup-form-btn { flex: 0 0 auto; padding: 0 28px; font-size: 18px; }
+  .jkl-soon .signup-form-consent { max-width: none; align-items: center; }
+  .jkl-soon .signup-form-checkmark { width: 20px; height: 20px; }
+  .jkl-soon .signup-form-consent input:checked + .signup-form-checkmark { background: var(--color-burgundy, #370511); }
+  .jkl-soon .signup-form-consent input:checked + .signup-form-checkmark:after { top: 2px; left: 6px; width: 5px; height: 10px; }
+  .jkl-soon .signup-form-consent span:last-child { font-size: 13px; line-height: 1.4; opacity: 0.8; }
+  .jkl-soon .signup-form-success { margin: 0; font-family: var(--font-serif); font-size: 17px; }
+
+  .jkl-soon-browse {
+    align-self: flex-start;
+    margin-top: 24px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    color: inherit;
+    opacity: 0.75;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .jkl-soon-browse:hover { opacity: 1; }
+
+  @media (max-width: 700px) {
+    .jkl-soon { grid-template-columns: 1fr; max-width: 460px; }
+    .jkl-soon-media { height: 150px; min-height: 0; }
+    .jkl-soon-body { padding: 28px 24px 24px; }
+    .jkl-soon-title { font-size: 26px; }
+    .jkl-soon-text { font-size: 15px; margin-bottom: 22px; }
+  }
+  @media (max-width: 420px) {
+    .jkl-soon .signup-form-row { flex-direction: column; }
+    .jkl-soon .signup-form-btn { width: 100%; }
+  }
+</style>
+
+<div class="jkl-soon-overlay" id="jklSoonOverlay" aria-hidden="true" data-country="{{ soon_country }}">
+  <div class="jkl-soon-backdrop overlay" data-jkl-soon-close></div>
+  <div class="jkl-soon" role="dialog" aria-modal="true" aria-labelledby="jklSoonTitle">
+    <button class="jkl-soon-close" type="button" aria-label="{{ 'jkl.close' | t }}" data-jkl-soon-close></button>
+    <div class="jkl-soon-media">
+      <img src="{{ 'vin-i-glas-720.webp' | asset_url }}" alt="" width="720" height="720" loading="lazy" decoding="async">
+    </div>
+    <div class="jkl-soon-body">
+      <p class="jkl-soon-eyebrow">JKL Fine Wines</p>
+      <h2 class="jkl-soon-title" id="jklSoonTitle">{{ 'jkl.coming_soon.title' | t }}</h2>
+      <p class="jkl-soon-text">{{ 'jkl.coming_soon.text' | t }}</p>
+      {% render 'jkl-signup-form', form_id: 'coming-soon', contact_tags: soon_tags, success_override: soon_success %}
+      <button class="jkl-soon-browse" type="button" data-jkl-soon-close>{{ 'jkl.coming_soon.browse' | t }}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    if (window.__jklSoonInit) return;
+    window.__jklSoonInit = true;
+
+    var overlay = document.getElementById('jklSoonOverlay');
+    if (!overlay) return;
+
+    var DAY = 24 * 60 * 60 * 1000;
+    var storeKey = 'jkl-soon-' + overlay.dataset.country;
+
+    // localStorage kan være slået fra (privat vindue, blokerede cookies) —
+    // så vises modalen bare ved hvert besøg i stedet for at fejle.
+    function hiddenUntil() {
+      try { return parseInt(window.localStorage.getItem(storeKey) || '0', 10); } catch (e) { return 0; }
+    }
+    function hideFor(days) {
+      try { window.localStorage.setItem(storeKey, String(Date.now() + days * DAY)); } catch (e) {}
+    }
+
+    function open() {
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      var input = overlay.querySelector('input[type="email"]');
+      if (input) input.focus({ preventScroll: true });
+    }
+    function close() {
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (hiddenUntil() < Date.now()) hideFor(7);
+    }
+
+    overlay.addEventListener('click', function (e) {
+      if (e.target.closest('[data-jkl-soon-close]')) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && overlay.classList.contains('is-open')) close();
+    });
+    document.addEventListener('click', function (e) {
+      var trigger = e.target.closest('[data-jkl-soon-open]');
+      if (!trigger) return;
+      e.preventDefault();
+      open();
+    });
+
+    // Når tilmeldingen lykkes, viser formularen sin kvittering. Så huskes det i
+    // et år, så kunden ikke bliver spurgt igen.
+    var success = overlay.querySelector('.signup-form-success');
+    if (success && 'MutationObserver' in window) {
+      new MutationObserver(function () {
+        if (success.style.display !== 'none') hideFor(365);
+      }).observe(success, { attributes: true, attributeFilter: ['style'] });
+    }
+
+    window.openComingSoon = open;
+
+    {%- unless request.design_mode %}
+    if (hiddenUntil() < Date.now()) {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', open);
+      } else {
+        open();
+      }
+    }
+    {%- endunless %}
+  })();
+</script>

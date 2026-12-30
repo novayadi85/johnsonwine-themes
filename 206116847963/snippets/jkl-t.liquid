@@ -1,0 +1,16 @@
+{%- comment -%}
+  Slår en valgfri tekst op i sprogfilerne. Findes nøglen hverken på det aktive
+  sprog eller i en.default.json, udskrives ingenting i stedet for Shopifys
+  "translation missing"-tekst. Bruges til tekster, som ikke alle tekstsæt har.
+
+  Brug:
+    {%- raw -%}{%- capture tekst -%}{%- render 'jkl-t', key: 'jkl.noget.tekst' -%}{%- endcapture -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign jkl_t_value = key | t
+  assign jkl_t_probe = jkl_t_value | downcase
+  if jkl_t_probe contains 'translation missing'
+    assign jkl_t_value = ''
+  endif
+  echo jkl_t_value
+-%}

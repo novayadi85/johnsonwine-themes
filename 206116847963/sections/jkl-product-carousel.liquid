@@ -1,0 +1,309 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- comment -%} Markedsstatus slås op én gang her og gives videre til kortene (se jkl-market). {%- endcomment -%}
+{%- capture list_market -%}{%- render 'jkl-market' -%}{%- endcapture -%}
+{%- assign list_market = list_market | strip | split: '|' -%}
+{%- assign list_market_open = false -%}
+{%- if list_market[1] == '1' -%}{%- assign list_market_open = true -%}{%- endif -%}
+{%- liquid
+  # Overskrifterne ligger i sprogfilerne under jkl.product_carousel. Mangler et
+  # sprog en tekst, viser Shopify den engelske fra en.default.json.
+  # Tekstsættet "newsletter" er til nyhedsbrevssiden: kun en overskrift, som
+  # står under jkl.newsletter_page sammen med resten af sidens tekster.
+  if section.settings.text_set == 'newsletter'
+    assign section_label = ''
+    assign section_title = 'jkl.newsletter_page.carousel_title' | t
+    assign section_text = 'jkl.newsletter_page.carousel_text' | t
+  else
+    assign section_label = 'jkl.product_carousel.label' | t
+    assign section_title = 'jkl.product_carousel.title' | t
+  endif
+  # Den lille tekst over overskriften kan slaas fra (fx paa forsiden).
+  if section.settings.show_label == false
+    assign section_label = ''
+  endif
+-%}
+{%- comment -%}
+  Baggrunden saettes paa Shopifys sektions-wrapper, saa den gaar i fuld bredde —
+  .product-carousel selv er hoejst 1440px bred.
+{%- endcomment -%}
+{%- if section.settings.background == 'cream' -%}
+  <style>#shopify-section-{{ section.id }} { background-color: var(--color-cream); }</style>
+{%- elsif section.settings.background == 'light_cream' -%}
+  <style>#shopify-section-{{ section.id }} { background-color: #faf3e1; }</style>
+{%- endif -%}
+<section class="product-carousel color-green-coal{% if section.settings.text_set == 'newsletter' %} product-carousel--newsletter{% endif %}">
+  {%- if section_label != blank or section_title != blank -%}
+    <div class="section-header">
+      {%- if section_label != blank -%}
+        <p class="section-label">{{ section_label }}</p>
+      {%- endif -%}
+      {%- if section_title != blank -%}
+        <h2 class="title">{{ section_title }}</h2>
+      {%- endif -%}
+      {%- if section_text != blank -%}
+        <p class="section-text">{{ section_text }}</p>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+  {%- comment -%}
+    plp-grid paa wrapperen, saa kortene faar praecis samme CSS som paa PLP'en
+    (.plp-grid .product-card …). Ret kortet eet sted, saa slaar det igennem
+    begge steder. Kun bredden er karrusellens egen — se .product-carousel
+    .plp-grid .product-card i jkl-base.css.
+  {%- endcomment -%}
+  <div class="product-list-wrapper plp-grid">
+  <div class="product-list">
+    {%- liquid
+      assign pool_collection = section.settings.collection | default: collections.all
+      assign wines_to_show = 5
+
+      # Liquid har ingen tilfældighedsfunktion. Dagen på året bruges som frø, så
+      # udvalget ligger fast gennem døgnet og skifter ved midnat — hvilket er
+      # netop det "Todays selection" lover. Ét tal at ændre hvis det skal rotere
+      # oftere: brug fx '%j%H' for i timen.
+      assign seed = 'now' | date: '%j' | plus: 0
+    -%}
+    {%- paginate pool_collection.products by 250 -%}
+      {%- liquid
+        # Udsolgte vine skal ikke i karrusellen. Filtreringen sker efter
+        # paginate, saa puljen er de op til 250 produkter der er hentet ind.
+        # Er hele kollektionen udsolgt, bliver puljen tom og sektionen viser
+        # ingen kort — bevidst, frem for at falde tilbage paa udsolgte varer.
+        assign pool = pool_collection.products | where: 'available', true
+
+        # Kun vine paa tilbud (samme custom.price_config som "Kampanjpris"-badget), naar
+        # fluebenet er sat. Et produkt kommer med, hvis mindst een tilgaengelig
+        # variant er paa tilbud; kortet viser saa netop den variant (se nedenfor).
+        if section.settings.only_on_sale
+          assign offer_pool = pool | where: 'id', 0
+          assign offer_country = localization.country.iso_code
+          for candidate in pool
+            for candidate_variant in candidate.variants
+              if candidate_variant.available and candidate_variant.metafields.custom.price_config.value[offer_country].on_sale_for_all == true
+                # Flaget alene er ikke nok: der skal ogsaa vaere en lavere pris.
+                capture candidate_flags
+                  render 'jkl-pdp-price-config', variant: candidate_variant
+                endcapture
+                assign candidate_flags = candidate_flags | strip | split: '|'
+                if candidate_flags[2] != blank
+                  assign offer_match = pool | where: 'id', candidate.id
+                  assign offer_pool = offer_pool | concat: offer_match
+                  break
+                endif
+              endif
+            endfor
+          endfor
+          assign pool = offer_pool
+        endif
+
+        # Fast rækkefølge efter SKU (feltet "Rækkefølge efter SKU"). Vinene vises
+        # i den rækkefølge, SKU'erne står i, og vine i kollektionen uden SKU på
+        # listen kommer bagefter. Så vises alle vine i puljen, og der roteres
+        # ikke. sku_key er listen som ",21441,21429," til hurtigt opslag.
+        assign sku_key = ''
+        if section.settings.sku_order != blank
+          assign sku_list = section.settings.sku_order | newline_to_br | replace: '<br />', ',' | replace: ';', ',' | split: ','
+          assign sku_key = ','
+          assign sorted_pool = pool | where: 'id', 0
+          assign sorted_ids = ','
+          for raw_sku in sku_list
+            assign wanted_sku = raw_sku | strip
+            if wanted_sku == blank
+              continue
+            endif
+            assign sku_key = sku_key | append: wanted_sku | append: ','
+            for candidate in pool
+              assign candidate_key = ',' | append: candidate.id | append: ','
+              if sorted_ids contains candidate_key
+                continue
+              endif
+              assign sku_found = false
+              for candidate_variant in candidate.variants
+                if candidate_variant.sku == wanted_sku
+                  assign sku_found = true
+                  break
+                endif
+              endfor
+              if sku_found
+                assign sku_match = pool | where: 'id', candidate.id
+                assign sorted_pool = sorted_pool | concat: sku_match
+                assign sorted_ids = sorted_ids | append: candidate.id | append: ','
+                break
+              endif
+            endfor
+          endfor
+          for candidate in pool
+            assign candidate_key = ',' | append: candidate.id | append: ','
+            unless sorted_ids contains candidate_key
+              assign sku_match = pool | where: 'id', candidate.id
+              assign sorted_pool = sorted_pool | concat: sku_match
+            endunless
+          endfor
+          assign pool = sorted_pool
+          assign wines_to_show = pool.size
+        endif
+
+        assign pool_size = pool.size
+        if pool_size < wines_to_show
+          assign wines_to_show = pool_size
+        endif
+      -%}
+      {%- if pool_size > 0 -%}
+        {%- assign start = seed | modulo: pool_size -%}
+        {%- if sku_key != blank -%}{%- assign start = 0 -%}{%- endif -%}
+        {%- for position in (1..wines_to_show) -%}
+          {%- comment -%} modulo får udvalget til at fortsætte fra starten når
+            frøet lander tæt på slutningen af kollektionen {%- endcomment -%}
+          {%- assign index = position | minus: 1 | plus: start | modulo: pool_size -%}
+          {%- liquid
+            # Med tilbudsfilteret vises den variant, der er paa tilbud, ikke bare
+            # den foerste tilgaengelige (fx 75 cl uden tilbud, magnum med).
+            assign card_variant = pool[index].selected_or_first_available_variant
+            # Med SKU-rækkefølge vises netop den variant, hvis SKU står på listen.
+            if sku_key != blank
+              for v in pool[index].variants
+                assign v_key = ',' | append: v.sku | append: ','
+                if v.available and v.sku != blank and sku_key contains v_key
+                  assign card_variant = v
+                  break
+                endif
+              endfor
+            endif
+            if section.settings.only_on_sale
+              for v in pool[index].variants
+                if v.available and v.metafields.custom.price_config.value[localization.country.iso_code].on_sale_for_all == true
+                  capture v_flags
+                    render 'jkl-pdp-price-config', variant: v
+                  endcapture
+                  assign v_flags = v_flags | strip | split: '|'
+                  if v_flags[2] != blank
+                    assign card_variant = v
+                    break
+                  endif
+                endif
+              endfor
+            endif
+          -%}
+          {% render 'jkl-product-card', product: pool[index], variant: card_variant, collection_card: true, section_id: section.id, card_index: forloop.index, market_open: list_market_open %}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+  </div>
+  <button class="nav-button nav-prev" aria-label="Previous">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M15 4 7 12l8 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <button class="nav-button nav-next" aria-label="Next">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M9 4l8 8-8 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</section>
+{%- comment -%}
+  Paa nyhedsbrevssiden staar tilmeldingsformularen under baandet. Den ligger
+  uden for .product-carousel, fordi pilene er centreret i den sektions hoejde
+  og ellers ville rykke ned. Samme formular og tags som resten af sitet.
+{%- endcomment -%}
+{%- if section.settings.text_set == 'newsletter' -%}
+  <div class="product-carousel-signup color-green-coal">
+    <p class="product-carousel-signup-title">{{ 'jkl.newsletter_page.carousel_signup_heading' | t }}</p>
+    {% render 'jkl-signup-form', form_id: section.id %}
+  </div>
+{%- endif -%}
+
+<script src="{{ 'jkl-product-carousel.js' | asset_url }}" defer></script>
+
+{%- comment -%}
+  Flytter kortenes save-badge op paa producentlinjen. Delt med jkl-plp,
+  jkl-search og jkl-wishlist — se assets/jkl-save-badge.js.
+{%- endcomment -%}
+<script src="{{ 'jkl-save-badge.js' | asset_url }}" defer></script>
+
+{%- comment -%}
+  Antalsvaelgeren (- / +) paa kortene. Samme script som jkl-plp, jkl-search og
+  jkl-wishlist — uden det reagerer knapperne ikke.
+{%- endcomment -%}
+<script src="{{ 'jkl-card-quantity.js' | asset_url }}" defer></script>
+
+{%- comment -%}
+  Kom besøget fra en Meta-annonce, sætter scriptet annoncens vine forrest i
+  båndet (metaobjekt meta_ad, se assets/jkl-meta-ad.js).
+{%- endcomment -%}
+<script src="{{ 'jkl-meta-ad.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Product Carousel",
+  "tag": "section",
+  "class": "jkl-product-carousel-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection to pick from",
+      "info": "Leave empty to use all products. Five are picked and rotated once a day."
+    },
+    {
+      "type": "textarea",
+      "id": "sku_order",
+      "label": "Rækkefølge efter SKU",
+      "info": "SKU'er adskilt af komma eller linjeskift, fx 21441, 21429. Udfyldt: alle vine i kollektionen vises i den rækkefølge (vine uden SKU på listen kommer sidst), og der roteres ikke. Tomt felt: fem vine, der skifter hver dag."
+    },
+    {
+      "type": "checkbox",
+      "id": "only_on_sale",
+      "label": "Only wines on offer",
+      "info": "Only show wines with a campaign price (the same wines that get the \"Kampanjpris\" badge).",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "text_set",
+      "label": "Overskrift",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "Standard: Dagens udvalg" },
+        { "value": "newsletter", "label": "Nyhedsbrev-side: Mail om tilbud" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_label",
+      "label": "Vis lille tekst over overskriften",
+      "default": true,
+      "info": "Fx \"Dagens urval till dig\"."
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Baggrund",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "Sidens baggrund" },
+        { "value": "cream", "label": "Cream" },
+        { "value": "light_cream", "label": "Lys cream (nyhedsbrev-siden)" }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "Overskrifterne ligger i temaets sprogfiler under jkl.product_carousel. Ret dem under Temaer › … › Rediger standardtemaindhold, og ret oversættelser i Translate & Adapt."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Product Carousel"
+    }
+  ]
+}
+{% endschema %}

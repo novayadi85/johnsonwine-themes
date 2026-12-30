@@ -1,0 +1,166 @@
+{%- comment -%}
+  Forsiden under "Utvalt av oss – just nu": historien om menneskene bag
+  vinene (billede + tekst + knap), to billedkort (Bourgogne og producenter) og
+  et bånd om JKL Club.
+
+  Teksterne ligger i sprogfilerne under jkl.people_behind. Billeder og links
+  kan skiftes i editoren; uden valgt billede bruges temaets egne billeder.
+  Linket til medlemsvilkårene vises kun, når der er valgt en side til det.
+{%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- liquid
+  assign pb_story_url = section.settings.story_link | default: pages['bygget-pa-30-ars-erfaring-med-fine-wine'].url | default: '/pages/bygget-pa-30-ars-erfaring-med-fine-wine'
+  assign pb_card_1_url = section.settings.card_1_link | default: collections['bourgogne'].url | default: '/collections/bourgogne'
+  assign pb_card_2_url = section.settings.card_2_link | default: collections['vinproducenter'].url | default: '/collections/vinproducenter'
+  assign pb_club_url = section.settings.club_link | default: pages['jkl-club'].url | default: '/pages/jkl-club'
+  assign pb_terms_url = section.settings.terms_link
+  assign pb_card_button = 'jkl.people_behind.card_button' | t
+-%}
+{%- capture pb_arrow -%}
+  <svg width="20" height="12" viewBox="0 0 20 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M0 6h18m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.5"/></svg>
+{%- endcapture -%}
+<section class="jkl-people">
+  <div class="jkl-people__inner">
+    <div class="jkl-people__story">
+      <div class="jkl-people__media">
+        {%- if section.settings.story_image != blank -%}
+          {{ section.settings.story_image | image_url: width: 1400 | image_tag: class: 'jkl-people__img', widths: '600, 900, 1200, 1400', sizes: '(min-width: 769px) 50vw, 100vw', loading: 'lazy', alt: section.settings.story_image.alt }}
+        {%- else -%}
+          <img class="jkl-people__img" src="{{ 'john-field.webp' | asset_url }}" alt="" loading="lazy">
+        {%- endif -%}
+      </div>
+      <div class="jkl-people__content">
+        <p class="jkl-people__eyebrow">{{ 'jkl.people_behind.eyebrow' | t }}</p>
+        <h2 class="jkl-people__title">{{ 'jkl.people_behind.title' | t }}</h2>
+        <p class="jkl-people__text">{{ 'jkl.people_behind.text' | t }}</p>
+        <a class="jkl-people__btn" href="{{ pb_story_url }}">{{ 'jkl.people_behind.story_button' | t }}</a>
+      </div>
+    </div>
+
+    <div class="jkl-people__cards">
+      <a class="jkl-people__card" href="{{ pb_card_1_url }}">
+        {%- if section.settings.card_1_image != blank -%}
+          {{ section.settings.card_1_image | image_url: width: 1200 | image_tag: class: 'jkl-people__card-img', widths: '500, 800, 1000, 1200', sizes: '(min-width: 769px) 50vw, 100vw', loading: 'lazy', alt: '' }}
+        {%- else -%}
+          <img class="jkl-people__card-img" src="{{ 'marker-720.webp' | asset_url }}" alt="" loading="lazy">
+        {%- endif -%}
+        <span class="jkl-people__card-content">
+          <span class="jkl-people__card-title">{{ 'jkl.people_behind.card_1_title' | t }}</span>
+          <span class="jkl-people__card-btn"><span>{{ pb_card_button }}</span>{{ pb_arrow }}</span>
+        </span>
+      </a>
+      <a class="jkl-people__card" href="{{ pb_card_2_url }}">
+        {%- if section.settings.card_2_image != blank -%}
+          {{ section.settings.card_2_image | image_url: width: 1200 | image_tag: class: 'jkl-people__card-img', widths: '500, 800, 1000, 1200', sizes: '(min-width: 769px) 50vw, 100vw', loading: 'lazy', alt: '' }}
+        {%- else -%}
+          <img class="jkl-people__card-img" src="{{ 'vin-kaelder-1200.webp' | asset_url }}" alt="" loading="lazy">
+        {%- endif -%}
+        <span class="jkl-people__card-content">
+          <span class="jkl-people__card-title">{{ 'jkl.people_behind.card_2_title' | t }}</span>
+          <span class="jkl-people__card-btn"><span>{{ pb_card_button }}</span>{{ pb_arrow }}</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="jkl-people__club">
+      <span class="jkl-people__club-mark" style="--pb-mark: url('{{ 'jkl-logo-footer.png' | asset_url }}');" aria-hidden="true"></span>
+      <div class="jkl-people__club-text">
+        <h3 class="jkl-people__club-title">{{ 'jkl.people_behind.club_title' | t }}</h3>
+        <p class="jkl-people__club-sub">{{ 'jkl.people_behind.club_text' | t }}</p>
+      </div>
+      <div class="jkl-people__club-actions">
+        <a class="jkl-people__btn" href="{{ pb_club_url }}">{{ 'jkl.people_behind.club_button' | t }}</a>
+        {%- if pb_terms_url != blank -%}
+          <a class="jkl-people__club-link" href="{{ pb_terms_url }}">{{ 'jkl.people_behind.club_terms' | t }}</a>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Menneskene bag",
+  "tag": "div",
+  "class": "jkl-people-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog. Teksterne ligger i sprogfilerne under jkl.people_behind."
+    },
+    {
+      "type": "header",
+      "content": "Historien"
+    },
+    {
+      "type": "image_picker",
+      "id": "story_image",
+      "label": "Billede",
+      "info": "Tomt felt = temaets billede af John i marken."
+    },
+    {
+      "type": "url",
+      "id": "story_link",
+      "label": "Link på knappen",
+      "info": "Tomt felt = siden om JKL's historie."
+    },
+    {
+      "type": "header",
+      "content": "Kort 1"
+    },
+    {
+      "type": "image_picker",
+      "id": "card_1_image",
+      "label": "Billede",
+      "info": "Tomt felt = temaets billede af vinmarker."
+    },
+    {
+      "type": "url",
+      "id": "card_1_link",
+      "label": "Link",
+      "info": "Tomt felt = kollektionen Bourgogne."
+    },
+    {
+      "type": "header",
+      "content": "Kort 2"
+    },
+    {
+      "type": "image_picker",
+      "id": "card_2_image",
+      "label": "Billede",
+      "info": "Tomt felt = temaets billede fra vinkælderen."
+    },
+    {
+      "type": "url",
+      "id": "card_2_link",
+      "label": "Link",
+      "info": "Tomt felt = kollektionen Vinproducenter."
+    },
+    {
+      "type": "header",
+      "content": "JKL Club"
+    },
+    {
+      "type": "url",
+      "id": "club_link",
+      "label": "Link på knappen",
+      "info": "Tomt felt = siden JKL Club."
+    },
+    {
+      "type": "url",
+      "id": "terms_link",
+      "label": "Link til medlemsvilkår",
+      "info": "Linket \"Se medlemsvillkoren\" vises kun, når der er valgt en side her."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Menneskene bag"
+    }
+  ]
+}
+{% endschema %}

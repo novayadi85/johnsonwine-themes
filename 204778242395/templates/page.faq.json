@@ -1,0 +1,48 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "main-page",
+      "settings": {
+        "content_direction": "column",
+        "gap": 32,
+        "color_scheme": "",
+        "padding-block-start": 40,
+        "padding-block-end": 80
+      }
+    },
+    "jkl_text_with_form_3VHb69": {
+      "type": "jkl-text-with-form",
+      "name": "JKL text with form",
+      "settings": {
+        "background_class": "bg-cream-color",
+        "text_class": "color-green-coal",
+        "heading_tag": "h2",
+        "show_form": false,
+        "button_link": "",
+        "button_background": "text-with-form-btn--burgundy",
+        "text_set": "faq"
+      }
+    },
+    "jkl_faq_A6Ee7x": {
+      "type": "jkl-faq",
+      "name": "JKL FAQ",
+      "settings": {
+        "q1_only_locales": "sv"
+      }
+    }
+  },
+  "order": [
+    "main",
+    "jkl_text_with_form_3VHb69",
+    "jkl_faq_A6Ee7x"
+  ]
+}

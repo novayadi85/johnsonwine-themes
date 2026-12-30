@@ -1,0 +1,218 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- liquid
+  # Teksterne ligger i sprogfilerne under jkl.text_with_form.<tekstsæt>, fordi
+  # sektionen bruges flere steder med forskelligt indhold. Tekstsættet vælges i
+  # editoren. Valgfrie tekster (brødtekst, knap) må mangle i et sæt — derfor går
+  # de gennem jkl-t, der giver en tom tekst i stedet for "translation missing".
+  assign text_base = 'jkl.text_with_form.' | append: section.settings.text_set
+  assign headline_key = text_base | append: '.headline'
+  assign body_key = text_base | append: '.body_html'
+  assign button_key = text_base | append: '.button'
+  assign heading_tag = section.settings.heading_tag | default: 'h2'
+-%}
+{%- capture headline -%}{%- render 'jkl-t', key: headline_key -%}{%- endcapture -%}
+{%- capture body_html -%}{%- render 'jkl-t', key: body_key -%}{%- endcapture -%}
+{%- capture button_label -%}{%- render 'jkl-t', key: button_key -%}{%- endcapture -%}
+
+<section class="signup-with-text {{ section.settings.background_class | default: 'bg-cream-color' }} {{ section.settings.text_class | default: 'color-green-coal' }}">
+  <div class="signup-with-text-top">
+    {% if headline != blank %}
+      <{{ heading_tag }} class="title">{{ headline }}</{{ heading_tag }}>
+    {% endif %}
+    {% if body_html != blank %}
+      <div class="signup-with-text-body">
+        {{ body_html }}
+      </div>
+    {% endif %}
+    {% if section.settings.show_form %}
+      {% render 'jkl-signup-form', form_id: section.id %}
+    {% endif %}
+    {%- comment -%}
+      Knappen kraever bade tekst og link — et link uden destination er ubrugeligt,
+      og en tekst uden link ville se ud som en knap der ikke virker. Farvevarianten
+      saetter bade baggrund og tekstfarve, saa kontrasten altid holder.
+    {%- endcomment -%}
+    {% if button_label != blank and section.settings.button_link != blank %}
+      <a
+        class="text-with-form-btn {{ section.settings.button_background | default: 'text-with-form-btn--burgundy' }}"
+        href="{{ section.settings.button_link }}"
+      >{{ button_label }}</a>
+    {% endif %}
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL text with form",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "select",
+      "id": "text_set",
+      "label": "Tekster",
+      "info": "Vælg hvilket tekstsæt fra sprogfilerne sektionen viser.",
+      "default": "home_secure",
+      "options": [
+        {
+          "value": "home_secure",
+          "label": "Forside: Tryg e-handel"
+        },
+        {
+          "value": "home_exceptional",
+          "label": "Forside: Exceptionelle vine"
+        },
+        {
+          "value": "faq",
+          "label": "FAQ-side"
+        },
+        {
+          "value": "newsletter",
+          "label": "Nyhedsbrev-side"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "background_class",
+      "label": "Background",
+      "default": "bg-cream-color",
+      "options": [
+        {
+          "value": "bg-cream-color",
+          "label": "Cream"
+        },
+        {
+          "value": "bg-white",
+          "label": "White"
+        },
+        {
+          "value": "bg-light-cream",
+          "label": "Light cream"
+        },
+        {
+          "value": "bg-burgundy",
+          "label": "Burgundy"
+        },
+        {
+          "value": "bg-green-coal",
+          "label": "Green coal"
+        },
+        {
+          "value": "bg-olive",
+          "label": "Olive"
+        },
+        {
+          "value": "bg-green-gold",
+          "label": "Green gold"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "text_class",
+      "label": "Text colour",
+      "default": "color-green-coal",
+      "options": [
+        {
+          "value": "color-green-coal",
+          "label": "Green coal"
+        },
+        {
+          "value": "color-cream",
+          "label": "Cream"
+        },
+        {
+          "value": "color-burgundy",
+          "label": "Burgundy"
+        },
+        {
+          "value": "color-green-gold",
+          "label": "Green gold"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Headline tag",
+      "info": "Brug H1 hvis sektionen er sidens hovedoverskrift, ellers H2.",
+      "default": "h2",
+      "options": [
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h1",
+          "label": "H1"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_form",
+      "label": "Show signup form",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Button",
+      "info": "Knappen vises kun, når der er et link, og tekstsættet har en knaptekst (jkl.text_with_form.<tekstsæt>.button)."
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button link"
+    },
+    {
+      "type": "select",
+      "id": "button_background",
+      "label": "Button background",
+      "default": "text-with-form-btn--burgundy",
+      "options": [
+        {
+          "value": "text-with-form-btn--burgundy",
+          "label": "Burgundy"
+        },
+        {
+          "value": "text-with-form-btn--green-coal",
+          "label": "Green coal"
+        },
+        {
+          "value": "text-with-form-btn--olive",
+          "label": "Olive"
+        },
+        {
+          "value": "text-with-form-btn--green-gold",
+          "label": "Green gold"
+        },
+        {
+          "value": "text-with-form-btn--cream",
+          "label": "Cream"
+        },
+        {
+          "value": "text-with-form-btn--white",
+          "label": "White"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "Teksterne ligger i temaets sprogfiler under jkl.text_with_form.<tekstsæt>. Ret dem under Temaer › … › Rediger standardtemaindhold, og ret oversættelser i Translate & Adapt."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL text with form"
+    }
+  ]
+}
+{% endschema %}

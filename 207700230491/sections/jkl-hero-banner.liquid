@@ -1,0 +1,119 @@
+{%- comment -%}
+  Bred hero-banner: billede i fuld bredde med "vores filter" (samme mørke
+  lag som .hero-left, rgba(0,0,0,.2)), overskrift, undertekst, guldknap og et
+  tekstlink til "Vår historia".
+
+  Teksterne ligger i sprogfilerne under jkl.hero_banner. Billedet kan skiftes i
+  editoren; uden valgt billede bruges assets/jkl-hero-pour.webp.
+{%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- liquid
+  assign hb_title = 'jkl.hero_banner.title' | t
+  assign hb_text = 'jkl.hero_banner.text' | t
+  assign hb_button = 'jkl.hero_banner.button' | t
+  assign hb_link = 'jkl.frontpage.story_button' | t
+  assign hb_button_url = section.settings.button_link | default: routes.all_products_collection_url
+  assign hb_story_url = pages['bygget-pa-30-ars-erfaring-med-fine-wine'].url | default: '/pages/bygget-pa-30-ars-erfaring-med-fine-wine'
+  assign hb_image = section.settings.image
+  # Kornet styres i editoren: styrke i procent og størrelse 1–10, hvor ét trin
+  # er 45px af stoejmoenstret (8 = 360px, det groveste vi har brugt).
+  assign hb_grain_opacity = section.settings.grain_strength | divided_by: 100.0
+  assign hb_grain_size = section.settings.grain_size | times: 45
+-%}
+<section class="jkl-hero-banner" style="--hb-height: {{ section.settings.height }}px; --hb-grain-opacity: {{ hb_grain_opacity }}; --hb-grain-size: {{ hb_grain_size }}px;">
+  <div class="jkl-hero-banner__inner">
+    {%- if hb_image != blank -%}
+      {{ hb_image | image_url: width: 2400 | image_tag: class: 'jkl-hero-banner__img', widths: '600, 900, 1200, 1600, 2000, 2400', sizes: '100vw', loading: 'eager', fetchpriority: 'high', alt: hb_image.alt }}
+    {%- else -%}
+      <img class="jkl-hero-banner__img" src="{{ 'jkl-hero-pour.webp' | asset_url }}" alt="" width="1915" height="821" loading="eager" fetchpriority="high">
+    {%- endif -%}
+    <div class="jkl-hero-banner__content">
+      <h2 class="jkl-hero-banner__title">{{ hb_title }}</h2>
+      {%- if hb_text != blank -%}
+        <p class="jkl-hero-banner__text">{{ hb_text }}</p>
+      {%- endif -%}
+      <div class="jkl-hero-banner__actions">
+        <a class="jkl-hero-banner__btn" href="{{ hb_button_url }}">
+          <span>{{ hb_button }}</span>
+          <svg width="20" height="12" viewBox="0 0 20 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M0 6h18m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.5"/></svg>
+        </a>
+        <a class="jkl-hero-banner__link" href="{{ hb_story_url }}">{{ hb_link }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Hero banner",
+  "tag": "section",
+  "class": "jkl-hero-banner-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Billede",
+      "info": "Tomt felt = temaets standardbillede (vin der skænkes). Teksten står i venstre side, så motivet bør være til højre."
+    },
+    {
+      "type": "range",
+      "id": "height",
+      "label": "Højde på computer",
+      "min": 360,
+      "max": 720,
+      "step": 20,
+      "unit": "px",
+      "default": 560,
+      "info": "Mobil har sin egen faste højde (520 px)."
+    },
+    {
+      "type": "header",
+      "content": "Filmkorn"
+    },
+    {
+      "type": "range",
+      "id": "grain_strength",
+      "label": "Kornets styrke",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 0,
+      "info": "Ekstra korn oven på billedet. 0 % = intet. Standardbilledet har allerede korn i sig selv."
+    },
+    {
+      "type": "range",
+      "id": "grain_size",
+      "label": "Kornets størrelse",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 8,
+      "info": "1 = meget fint, 10 = meget groft."
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Knappens link",
+      "info": "Tomt felt = alle vine."
+    },
+    {
+      "type": "paragraph",
+      "content": "Teksterne ligger i temaets sprogfiler under jkl.hero_banner. Ret dem under Temaer › … › Rediger standardtemaindhold, og ret oversættelser i Translate & Adapt."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Hero banner"
+    }
+  ]
+}
+{% endschema %}

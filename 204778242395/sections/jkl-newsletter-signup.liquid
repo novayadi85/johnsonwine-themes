@@ -1,0 +1,118 @@
+{%- comment -%}
+  Toppen af nyhedsbrevssiden (/pages/nyhedsbrev): brødkrumme, overskrift,
+  tekst og den fælles tilmeldingsformular (jkl-signup-form), med en pil ind mod
+  feltet og et valgfrit billede (fx flasker) til højre.
+
+  Teksterne ligger i sprogfilerne under jkl.newsletter_page, ligesom de øvrige
+  JKL-sektioner, så de oversættes ét sted. Formularen kaldes uden contact_tags,
+  så tilmeldinger får de samme tags som før (newsletter,landing).
+
+  Er der ikke valgt et billede i editoren, bruges temaets standardbillede
+  (assets/jkl-newsletter-bottles.png). Skift det ved at uploade en ny fil med
+  samme navn, eller vælg et andet billede i editoren.
+{%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+{%- liquid
+  assign eyebrow = 'jkl.newsletter_page.eyebrow' | t
+  assign title = 'jkl.newsletter_page.title' | t
+  assign text = 'jkl.newsletter_page.text' | t
+  assign image = section.settings.image
+
+  # Fri fragt-grænsen kommer fra metaobjektet Markets (jkl-market), i
+  # markedets egen valuta. Uden grænse vises punktet ikke.
+  capture nl_market
+    render 'jkl-market'
+  endcapture
+  assign nl_market = nl_market | strip | split: '|'
+  assign nl_free_from = nl_market[2] | default: 0 | plus: 0
+-%}
+{%- comment -%}
+  Tilbudsteksten ved pilen ("150 kr på ditt första köp*") findes kun på de
+  sprog, hvor den er skrevet i sprogfilen, fordi beløbet afhænger af valutaen.
+  Mangler den, vises intet.
+{%- endcomment -%}
+{%- capture offer_html -%}{%- render 'jkl-t', key: 'jkl.newsletter_page.offer_html' -%}{%- endcapture -%}
+{%- capture offer_terms -%}{%- render 'jkl-t', key: 'jkl.newsletter_page.offer_terms' -%}{%- endcapture -%}
+<section class="jkl-newsletter-signup jkl-newsletter-signup--has-image color-green-coal">
+  {% render 'breadcrumbs' %}
+  <div class="jkl-newsletter-signup__inner">
+    <div class="jkl-newsletter-signup__header">
+      {%- if eyebrow != blank -%}
+        <p class="jkl-newsletter-signup__eyebrow">{{ eyebrow }}</p>
+      {%- endif -%}
+      <h1 class="jkl-newsletter-signup__title">{{ title }}</h1>
+      {%- if text != blank -%}
+        <p class="jkl-newsletter-signup__text">{{ text }}</p>
+      {%- endif -%}
+      {%- capture nl_check -%}
+        <svg class="jkl-newsletter-signup__check" width="28" height="22" viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M2 11.5 9.5 19 26 2.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      {%- endcapture -%}
+      <ul class="jkl-newsletter-signup__usps">
+        <li>{{ nl_check }}<span>{{ 'jkl.newsletter_page.usp_bottle' | t }}</span></li>
+        {%- if nl_free_from > 0 -%}
+          {%- capture nl_free_amount -%}{%- render 'jkl-money', cents: nl_free_from, trim_zero_decimals: true -%}{%- endcapture -%}
+          {%- comment -%} jkl-money giver &nbsp;, som t-filteret ellers ville vise som tekst. {%- endcomment -%}
+          {%- assign nl_free_amount = nl_free_amount | strip | replace: '&nbsp;', ' ' -%}
+          <li>{{ nl_check }}<span>{{ 'jkl.newsletter_page.usp_free_shipping' | t: amount: nl_free_amount }}</span></li>
+        {%- endif -%}
+        <li>{{ nl_check }}<span>{{ 'jkl.newsletter_page.usp_delivery' | t }}</span></li>
+      </ul>
+    </div>
+    <div class="jkl-newsletter-signup__body">
+      <div class="jkl-newsletter-signup__form">
+        {%- if offer_html != blank -%}
+          <p class="jkl-newsletter-signup__offer">{{ offer_html }}</p>
+        {%- endif -%}
+        <svg class="jkl-newsletter-signup__arrow" width="40" height="48" viewBox="0 0 40 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <path d="M9 2C2 16 4 33 31 41" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M21.5 43.5 31 41l-5.5-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        {% render 'jkl-signup-form', form_id: section.id %}
+        {%- comment -%} Betingelsen for tilbuddet (stjernen), kun når der er et tilbud. {%- endcomment -%}
+        {%- if offer_html != blank and offer_terms != blank -%}
+          <p class="jkl-newsletter-signup__terms">{{ offer_terms }}</p>
+        {%- endif -%}
+      </div>
+      <div class="jkl-newsletter-signup__image">
+        {%- if image != blank -%}
+          {{ image | image_url: width: 1200 | image_tag: widths: '400, 600, 800, 1200', sizes: '(min-width: 769px) 420px, 80vw', loading: 'eager', alt: image.alt }}
+        {%- else -%}
+          <img src="{{ 'jkl-newsletter-bottles.png' | asset_url }}" alt="" width="228" height="149" loading="eager">
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Nyhedsbrev-tilmelding",
+  "tag": "section",
+  "class": "jkl-newsletter-signup-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Billede til højre",
+      "info": "Fx en række flasker. Billedet står i bunden af sektionen, så flaskerne møder næste sektion. Tomt felt = temaets standardbillede med flasker."
+    },
+    {
+      "type": "paragraph",
+      "content": "Teksterne ligger i temaets sprogfiler under jkl.newsletter_page. Ret dem under Temaer › … › Rediger standardtemaindhold, og ret oversættelser i Translate & Adapt."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Nyhedsbrev-tilmelding"
+    }
+  ]
+}
+{% endschema %}

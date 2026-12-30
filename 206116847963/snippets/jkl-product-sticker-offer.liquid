@@ -1,0 +1,65 @@
+{%- comment -%}
+  Tilbuds-stickeren på PLP-kortet: "Spara X%" på teracotta-stickeren fra Figma
+  (billedet ligger i Shopify Files som sticker_teracotta-egg.webp).
+
+  Vises kun når prisblokken står i tilbudstilstand, og procenten er den samme
+  som kortets "Kampanjpris - Spara X%". Udvælgelsen spejler
+  snippets/pdp-price.liquid:
+    - jkl-pdp-price-config afgør, om tilbuddet gælder, og hvilket prisfelt det bruger
+    - medlemspris slår tilbud, så show_member_price giver ingen sticker
+    - kasseprisen → bundle-trinnet, ellers enkeltflasken
+    - offer_save_percent gælder kun offer_price; ellers regnes procenten mod
+      enkeltflaskens normalpris
+  Rettes den ene, skal den anden med.
+
+  Required: variant
+  Output: <div class="product-sticker product-sticker--offer">…</div>, eller
+  intet hvis vinen ikke er på tilbud eller besparelsen er 0%.
+{%- endcomment -%}
+{%- liquid
+  assign offer_sticker_percent = 0
+  capture offer_flags
+    render 'jkl-pdp-price-config', variant: variant
+  endcapture
+  assign offer_flags = offer_flags | strip | split: '|'
+  assign offer_field = offer_flags[2]
+  if offer_field != blank
+    unless offer_flags[1] == '1'
+      assign offer_country_data = variant.metafields.custom.prices.value[localization.country.iso_code]
+      assign offer_single_tier = nil
+      assign offer_bundle_tier = nil
+      for tier in offer_country_data.none_member
+        if tier.qty == 1
+          assign offer_single_tier = tier
+        else
+          assign offer_bundle_tier = tier
+        endif
+      endfor
+      if offer_flags[0] == '1' and offer_bundle_tier
+        assign offer_tier = offer_bundle_tier
+      else
+        assign offer_tier = offer_single_tier
+      endif
+      if offer_tier[offer_field]
+        # Nogle vine mangler offer_save_percent i prisdataen. Så regnes den
+        # som datafeltet er defineret: besparelsen mod enkeltflaskens normalpris.
+        assign offer_percent_raw = nil
+        if offer_field == 'offer_price'
+          assign offer_percent_raw = offer_tier.offer_save_percent
+        endif
+        if offer_percent_raw == blank and offer_single_tier.price > 0
+          assign offer_percent_raw = offer_single_tier.price | minus: offer_tier[offer_field] | times: 100.0 | divided_by: offer_single_tier.price
+        endif
+        capture offer_sticker_percent
+          render 'round-percent', percent: offer_percent_raw
+        endcapture
+      endif
+    endunless
+  endif
+  assign offer_sticker_percent = offer_sticker_percent | strip | plus: 0
+-%}
+{%- if offer_sticker_percent > 0 -%}
+  <div class="product-sticker product-sticker--offer" style="background-image: url('{{ 'sticker_teracotta-egg.webp' | file_url }}');">
+    <span class="product-sticker__text">{{ 'jkl.sticker_save' | t }}<br>{{ offer_sticker_percent }}%</span>
+  </div>
+{%- endif -%}

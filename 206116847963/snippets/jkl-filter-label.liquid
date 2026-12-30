@@ -1,0 +1,113 @@
+{%- comment -%}
+  Navnet på et filter eller en filterværdi på kundens sprog.
+
+  Værdierne kommer fra metaobjekter, og Shopify giver kun deres tekst (label),
+  ikke den tilknyttede kollektion. Derfor en ordliste her i stedet for metoden
+  i jkl-link-title. Kendes teksten ikke, vises den uændret — så oversættes
+  metaobjektet senere, vinder den oversættelse af sig selv.
+
+  Kun hollandsk indtil videre. Nye sprog: tilføj en gren mere på locale.
+
+  Brug: {%- raw -%}{% render 'jkl-filter-label', label: value.label %}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign filter_text = label
+
+  if request.locale.iso_code == 'nl'
+    # Filtrenes overskrifter, derefter vintyper, lande, regioner og stil
+    case label
+      when 'Country'
+        assign filter_text = 'Land'
+      when 'Area'
+        assign filter_text = 'Regio'
+      when 'Year'
+        assign filter_text = 'Jaargang'
+      when 'Characteristics'
+        assign filter_text = 'Stijl'
+      when 'Grapes'
+        assign filter_text = 'Druivenrassen'
+      when 'Type'
+        assign filter_text = 'Type wijn'
+      # Vintyper
+      when 'Rødvin'
+        assign filter_text = 'Rode wijn'
+      when 'Hvidvin'
+        assign filter_text = 'Witte wijn'
+      when 'Rosévin'
+        assign filter_text = 'Roséwijn'
+      when 'Mousserende vin'
+        assign filter_text = 'Mousserende wijn'
+      when 'Mousserende'
+        assign filter_text = 'Mousserend'
+      when 'Mousserende rosé'
+        assign filter_text = 'Mousserende rosé'
+      when 'Dessertvin'
+        assign filter_text = 'Dessertwijn'
+      when 'Hedvin'
+        assign filter_text = 'Versterkte wijn'
+      # Lande
+      when 'Frankrig'
+        assign filter_text = 'Frankrijk'
+      when 'Italien'
+        assign filter_text = 'Italië'
+      when 'New Zealand'
+        assign filter_text = 'Nieuw-Zeeland'
+      when 'Spanien'
+        assign filter_text = 'Spanje'
+      when 'Tyskland'
+        assign filter_text = 'Duitsland'
+      when 'Ungarn'
+        assign filter_text = 'Hongarije'
+      when 'USA'
+        assign filter_text = 'Verenigde Staten'
+      when 'Østrig'
+        assign filter_text = 'Oostenrijk'
+      # Regioner
+      when 'Burgund'
+        assign filter_text = 'Bourgogne'
+      when 'Californien'
+        assign filter_text = 'Californië'
+      when 'Catalonien'
+        assign filter_text = 'Catalonië'
+      when 'Katalonien'
+        assign filter_text = 'Catalonië'
+      when 'Galicien'
+        assign filter_text = 'Galicië'
+      when 'Lombardiet'
+        assign filter_text = 'Lombardije'
+      when 'Piemonte'
+        assign filter_text = 'Piëmont'
+      when 'Toscana'
+        assign filter_text = 'Toscane'
+      when 'Venetien'
+        assign filter_text = 'Veneto'
+      # Stil
+      when 'Let rødvin'
+        assign filter_text = 'Lichte rode wijn'
+      when 'Mellemkraftig rødvin'
+        assign filter_text = 'Middelkrachtige rode wijn'
+      when 'Kraftig rødvin'
+        assign filter_text = 'Krachtige rode wijn'
+      when 'Let hvidvin'
+        assign filter_text = 'Lichte witte wijn'
+      when 'Fyldig hvidvin'
+        assign filter_text = 'Volle witte wijn'
+      when 'Aromatisk hvidvin'
+        assign filter_text = 'Aromatische witte wijn'
+      when 'Halvsød hvidvin'
+        assign filter_text = 'Halfzoete witte wijn'
+      when 'Sød hvidvin'
+        assign filter_text = 'Zoete witte wijn'
+      when 'Let rosévin'
+        assign filter_text = 'Lichte roséwijn'
+      when 'Fyldig rosévin'
+        assign filter_text = 'Volle roséwijn'
+      when 'Let mousserende vin'
+        assign filter_text = 'Lichte mousserende wijn'
+      when 'Fyldig mousserende vin'
+        assign filter_text = 'Volle mousserende wijn'
+    endcase
+  endif
+
+  echo filter_text
+-%}

@@ -1,0 +1,26 @@
+{%- comment -%}
+  Afgør om en sektion må vises på det aktive sprog. Udskriver "yes" eller
+  ingenting, så kalderen kan fange svaret med capture.
+
+  codes: sektionens "Vis kun på sprog"-felt, fx "sv, lv". Tomt felt betyder
+  alle sprog. Store/små bogstaver og mellemrum er ligegyldige.
+
+  Brug:
+    {%- raw -%}{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}{%- endraw -%}
+    {%- raw -%}{%- if jkl_show == 'yes' -%} … {%- endif -%}{%- endraw -%}
+{%- endcomment -%}
+{%- liquid
+  assign allowed = 'yes'
+  if codes != blank
+    assign allowed = ''
+    assign current = request.locale.iso_code | downcase
+    assign list = codes | downcase | replace: ' ', '' | split: ','
+    for code in list
+      if code == current
+        assign allowed = 'yes'
+        break
+      endif
+    endfor
+  endif
+  echo allowed
+-%}

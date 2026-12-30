@@ -1,0 +1,66 @@
+{%- comment -%}
+  Tilbudsprisen på PLP-kortet, efter Figma (fil bT88273VPlQ2VgDc39QNg6,
+  Group 4 = mængderabat, Group 6 = enkeltflaske).
+
+  mode 'bundle':  Per flaska ................................ 389 kr
+                  Per flaska vid 6     [Spara 798]  3̶1̶9̶  256 kr
+  mode 'single':                                        3̶8̶9̶ kr
+                  Per flaska             [Spara 133]   256 kr
+
+  Den overstregede pris vises kun, når der er en normalpris at stryge, så
+  'bundle' uden before er mængderabat uden tilbud (Figma Group 3).
+
+  mode 'plain':   Per flaska ............................. 389 kr
+                  (enkeltflaske uden tilbud; ikke tegnet i Figma, samme
+                  opbygning som anden linje i de andre)
+
+  Spara-badget vises kun, når der er et beløb at spare.
+
+  Required: mode, now, currency
+  Optional: save
+  bundle:   regular (enkeltflaskens normalpris), before (bundle-normalpris), qty
+  single:   before (enkeltflaskens normalpris)
+{%- endcomment -%}
+{%- assign offer_currency = currency | downcase -%}
+<div class="plp-offer plp-offer--{{ mode }}">
+  {%- if mode == 'bundle' -%}
+    <div class="plp-offer__row">
+      <span class="plp-offer__label">{{ 'jkl.per_bottle' | t }}</span>
+      <span class="plp-offer__regular">{% render 'format-amount', amount: regular %} {{ offer_currency }}</span>
+    </div>
+    <div class="plp-offer__row">
+      <span class="plp-offer__label">{{ 'jkl.per_bottle_at_count' | t: count: qty }}</span>
+      <span class="plp-offer__prices">
+        {%- if save > 0 -%}
+          <span class="plp-offer__save">{{ 'jkl.save' | t }} {% render 'format-amount', amount: save %}</span>
+        {%- endif -%}
+        {%- if before > now -%}
+          <s class="plp-offer__before">{% render 'format-amount', amount: before %}</s>
+        {%- endif -%}
+        <span class="plp-offer__now">{% render 'format-amount', amount: now %} {{ offer_currency }}</span>
+      </span>
+    </div>
+  {%- elsif mode == 'plain' -%}
+    <div class="plp-offer__row">
+      <span class="plp-offer__label">{{ 'jkl.per_bottle' | t }}</span>
+      <span class="plp-offer__prices">
+        <span class="plp-offer__now">{% render 'format-amount', amount: now %} {{ offer_currency }}</span>
+      </span>
+    </div>
+  {%- else -%}
+    {%- if before > now -%}
+      <div class="plp-offer__row plp-offer__row--before">
+        <span class="plp-offer__regular"><s>{% render 'format-amount', amount: before %}</s> {{ offer_currency }}</span>
+      </div>
+    {%- endif -%}
+    <div class="plp-offer__row">
+      <span class="plp-offer__label">{{ 'jkl.per_bottle' | t }}</span>
+      <span class="plp-offer__prices">
+        {%- if save > 0 -%}
+          <span class="plp-offer__save">{{ 'jkl.save' | t }} {% render 'format-amount', amount: save %}</span>
+        {%- endif -%}
+        <span class="plp-offer__now">{% render 'format-amount', amount: now %} {{ offer_currency }}</span>
+      </span>
+    </div>
+  {%- endif -%}
+</div>

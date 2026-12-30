@@ -1,0 +1,140 @@
+{%- comment -%} Sektionen kan begrænses til bestemte sprog via "Vis kun på sprog" (se snippets/jkl-locale-allowed). {%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+<section class="jkl-faq bg-cream-color text-black-color">
+  <div class="jkl-faq-inner">
+    <h2 class="jkl-faq-title title">{{ 'jkl.frontpage.faq_title' | t }}</h2>
+    <div class="jkl-faq-list">
+      {%- capture jkl_show_q -%}{%- render 'jkl-locale-allowed', codes: section.settings.q1_only_locales -%}{%- endcapture -%}
+      {%- if jkl_show_q == 'yes' -%}
+      <details class="jkl-faq-item">
+        <summary class="jkl-faq-question">
+          <span>{{ 'jkl.frontpage.faq_q_1' | t }}</span>
+          <svg class="jkl-faq-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </summary>
+        <div class="jkl-faq-answer">{{ 'jkl.frontpage.faq_a_1_html' | t }}</div>
+      </details>
+      {%- endif -%}
+      {%- capture jkl_show_q -%}{%- render 'jkl-locale-allowed', codes: section.settings.q2_only_locales -%}{%- endcapture -%}
+      {%- if jkl_show_q == 'yes' -%}
+      <details class="jkl-faq-item">
+        <summary class="jkl-faq-question">
+          <span>{{ 'jkl.frontpage.faq_q_2' | t }}</span>
+          <svg class="jkl-faq-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </summary>
+        <div class="jkl-faq-answer">{{ 'jkl.frontpage.faq_a_2_html' | t }}</div>
+      </details>
+      {%- endif -%}
+      {%- capture jkl_show_q -%}{%- render 'jkl-locale-allowed', codes: section.settings.q3_only_locales -%}{%- endcapture -%}
+      {%- if jkl_show_q == 'yes' -%}
+      <details class="jkl-faq-item">
+        <summary class="jkl-faq-question">
+          <span>{{ 'jkl.frontpage.faq_q_3' | t }}</span>
+          <svg class="jkl-faq-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </summary>
+        <div class="jkl-faq-answer">{{ 'jkl.frontpage.faq_a_3_html' | t }}</div>
+      </details>
+      {%- endif -%}
+      {%- capture jkl_show_q -%}{%- render 'jkl-locale-allowed', codes: section.settings.q4_only_locales -%}{%- endcapture -%}
+      {%- if jkl_show_q == 'yes' -%}
+      <details class="jkl-faq-item">
+        <summary class="jkl-faq-question">
+          <span>{{ 'jkl.frontpage.faq_q_4' | t }}</span>
+          <svg class="jkl-faq-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </summary>
+        <div class="jkl-faq-answer">{{ 'jkl.frontpage.faq_a_4_html' | t }}</div>
+      </details>
+      {%- endif -%}
+      {%- capture jkl_show_q -%}{%- render 'jkl-locale-allowed', codes: section.settings.q5_only_locales -%}{%- endcapture -%}
+      {%- if jkl_show_q == 'yes' -%}
+      <details class="jkl-faq-item">
+        <summary class="jkl-faq-question">
+          <span>{{ 'jkl.frontpage.faq_q_5' | t }}</span>
+          <svg class="jkl-faq-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </summary>
+        <div class="jkl-faq-answer">{{ 'jkl.frontpage.faq_a_5_html' | t }}</div>
+      </details>
+      {%- endif -%}
+      {%- capture jkl_show_q -%}{%- render 'jkl-locale-allowed', codes: section.settings.q6_only_locales -%}{%- endcapture -%}
+      {%- if jkl_show_q == 'yes' -%}
+      <details class="jkl-faq-item">
+        <summary class="jkl-faq-question">
+          <span>{{ 'jkl.frontpage.faq_q_6' | t }}</span>
+          <svg class="jkl-faq-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </summary>
+        <div class="jkl-faq-answer">{{ 'jkl.frontpage.faq_a_6_html' | t }}</div>
+      </details>
+      {%- endif -%}
+    </div>
+    <p class="jkl-faq-footer">{{ 'jkl.frontpage.faq_footer' | t }}<a href="mailto:kundservice@jklfinewines.se">kundservice@jklfinewines.se</a></p>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL FAQ",
+  "tag": "section",
+  "class": "jkl-faq-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog."
+    },
+    {
+      "type": "header",
+      "content": "Spørgsmål pr. sprog",
+      "info": "Begræns enkelte spørgsmål til bestemte sprog. Sprogkoder adskilt af komma, fx sv. Tomt felt = alle sprog."
+    },
+    {
+      "type": "text",
+      "id": "q1_only_locales",
+      "label": "Spørgsmål 1: vis kun på sprog"
+    },
+    {
+      "type": "text",
+      "id": "q2_only_locales",
+      "label": "Spørgsmål 2: vis kun på sprog"
+    },
+    {
+      "type": "text",
+      "id": "q3_only_locales",
+      "label": "Spørgsmål 3: vis kun på sprog"
+    },
+    {
+      "type": "text",
+      "id": "q4_only_locales",
+      "label": "Spørgsmål 4: vis kun på sprog"
+    },
+    {
+      "type": "text",
+      "id": "q5_only_locales",
+      "label": "Spørgsmål 5: vis kun på sprog"
+    },
+    {
+      "type": "text",
+      "id": "q6_only_locales",
+      "label": "Spørgsmål 6: vis kun på sprog"
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL FAQ"
+    }
+  ]
+}
+{% endschema %}

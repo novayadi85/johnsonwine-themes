@@ -1,0 +1,274 @@
+{%- liquid
+  # Fragt og salgsstatus kommer fra metaobjektet "Markets" i admin
+  # (jkl-cart-shipping og jkl-market).
+  capture page_ship
+    render 'jkl-cart-shipping'
+  endcapture
+  assign page_ship = page_ship | strip | split: '|'
+  assign page_shipping_known = false
+  if page_ship[0] == '1'
+    assign page_shipping_known = true
+  endif
+  assign page_shipping_cents = page_ship[1] | plus: 0
+  assign page_total = cart.total_price | plus: page_shipping_cents
+
+  capture page_market
+    render 'jkl-market'
+  endcapture
+  assign page_market = page_market | strip | split: '|'
+  assign page_open = true
+  if page_market[1] != '1'
+    assign page_open = false
+  endif
+
+  # "fra 149 kr": prisen er den billigste levering, kassen kan vaelge.
+  assign page_ship_from_tpl = 'jkl.cart_shipping_from_html' | t: amount: '__AMOUNT__'
+-%}
+<style>
+  .cart-page, .cart-page-items { background: var(--jkl-color-background, #fffcf5); }
+  .cart-page .cart-summary-total .cart-total-price { font-size: 24px; }
+  .cart-page .cart-summary-row { gap: 12px; }
+  .cart-page #cartPageShipping { flex-shrink: 0; }
+</style>
+<main class="cart-page">
+  <h1 class="cart-page-title">{{ 'jkl.cart_title' | t }}</h1>
+  <div class="cart-page-divider"></div>
+
+  {%- if cart.item_count > 0 -%}
+    {% render 'jkl-free-shipping-bar' %}
+    <div class="cart-page-content">
+      <div class="cart-page-items">
+        {%- for item in cart.items -%}
+          <div class="cart-item">
+            {%- if item.image -%}
+              <a href="{{ item.url }}" class="cart-item-image-link" tabindex="-1" aria-hidden="true">
+                <img class="cart-item-image" src="{{ item.image | image_url: width: 200 }}" alt="{{ item.title }}">
+              </a>
+            {%- endif -%}
+            <div class="cart-item-details">
+              {%- comment -%}
+                Vintage in front of the title, same as the PDP and the product
+                card. jkl-wine-title drops it when the wine is non-vintage.
+              {%- endcomment -%}
+              {%- comment -%}
+                Ikke afkortet her: kurvsiden har fuld bredde. Draweren afkorter
+                til 28 tegn, fordi den er smal.
+              {%- endcomment -%}
+              {%- capture item_price_flags %}{% render 'jkl-pdp-price-config', variant: item.variant %}{% endcapture -%}
+              {%- assign item_price_flags = item_price_flags | strip | split: '|' -%}
+              {%- if item_price_flags[2] != blank and item_price_flags[1] != '1' -%}
+                <div class="cart-item-heading-row">
+                  <p class="cart-item-winery">{{ item.vendor }}</p>
+                  <span class="badge on-sale cart-item-sale-label">{{ 'content.product_badge_sale' | t }}</span>
+                </div>
+              {%- else -%}
+                <p class="cart-item-winery">{{ item.vendor }}</p>
+              {%- endif -%}
+              <p class="cart-item-name"><a href="{{ item.url }}" class="cart-item-title-link">{% render 'jkl-wine-title', title: item.product.title, vintage: item.variant.option1 %}</a></p>
+              {%- comment -%}
+                Member CTA for guests only, in the top-right slot the vintage
+                badge used to occupy. Same show_member_price flag in custom.price_config that
+                drives the member badge and the diagonal banner on the PDP, so a
+                wine that advertises a member price there also says so here.
+              {%- endcomment -%}
+              {%- if item_price_flags[1] == '1' and customer == blank -%}
+                <a href="/pages/jkl-club" class="cart-item-member-cta category-nav__member-link">
+                  {{- 'jkl.cart_member_discount_cta' | t -}}
+                </a>
+              {%- endif -%}
+              <div class="cart-item-bottom">
+                <div class="cart-item-qty-row">
+                  <div class="cart-item-qty">
+                    <span class="cart-qty-btn" data-key="{{ item.key }}" data-qty="{{ item.quantity | minus: 1 }}">-</span>
+                    <span>{{ item.quantity }}</span>
+                    <span class="cart-qty-btn" data-key="{{ item.key }}" data-qty="{{ item.quantity | plus: 1 }}">+</span>
+                  </div>
+                  <button class="cart-item-remove cart-qty-btn" data-key="{{ item.key }}" data-qty="0" aria-label="Remove item">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14zM10 11v6M14 11v6"></path></svg>
+                  </button>
+                </div>
+                {%- liquid
+                  # Old price = single-bottle price from the prices JSON (none_member, qty 1)
+                  # × line quantity. Falls back to original_line_price if the JSON is missing.
+                  assign single_unit_price = nil
+                  assign prices_data = item.variant.metafields.custom.prices.value
+                  assign country_data = prices_data[localization.country.iso_code]
+                  if country_data
+                    for tier in country_data.none_member
+                      if tier.qty == 1
+                        assign single_unit_price = tier.price
+                      endif
+                    endfor
+                  endif
+                  assign old_line_price = nil
+                  if single_unit_price != nil
+                    assign old_line_price = single_unit_price | times: item.quantity | times: 100 | round
+                  else
+                    assign old_line_price = item.original_line_price
+                  endif
+                -%}
+                <div class="cart-item-prices">
+                  {%- if old_line_price > item.final_line_price -%}
+                    <span class="cart-item-old-price">{% render 'jkl-money', cents: old_line_price, trim_zero_decimals: true %}</span>
+                  {%- endif -%}
+                  <span class="cart-item-price">{% render 'jkl-money', cents: item.final_line_price, trim_zero_decimals: true %}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        {%- endfor -%}
+      </div>
+
+      <div class="cart-page-sidebar">
+        {% comment %}
+          <p class="cart-shipment-notice">{{ 'jkl.first_shipment' | t }}</p>  
+        {% endcomment %}
+        
+
+        {%- liquid
+          # Subtotal = sum of single-bottle price (prices JSON, none_member qty 1) × quantity
+          # across all lines. Discount = that subtotal minus the actual cart total.
+          # Falls back to original_line_price for any line missing JSON data.
+          assign json_subtotal = 0
+          for item in cart.items
+            assign item_single = nil
+            assign pdata = item.variant.metafields.custom.prices.value
+            assign cdata = pdata[localization.country.iso_code]
+            if cdata
+              for tier in cdata.none_member
+                if tier.qty == 1
+                  assign item_single = tier.price
+                endif
+              endfor
+            endif
+            if item_single != nil
+              assign line_old = item_single | times: item.quantity | times: 100 | round
+            else
+              assign line_old = item.original_line_price
+            endif
+            assign json_subtotal = json_subtotal | plus: line_old
+          endfor
+          assign json_discount = json_subtotal | minus: cart.total_price
+        -%}
+        <div class="cart-page-summary">
+          <div class="cart-summary-row">
+            <span>{{ 'jkl.cart_subtotal' | t }}</span>
+            <span>{% render 'jkl-money', cents: json_subtotal, trim_zero_decimals: true %}</span>
+          </div>
+          {%- if json_discount > 0 -%}
+            <div class="cart-summary-row">
+              <span>{{ 'jkl.cart_discount' | t }}</span>
+              <span>-{% render 'jkl-money', cents: json_discount, trim_zero_decimals: true %}</span>
+            </div>
+          {%- endif -%}
+      <div class="cart-summary-row" id="cartPageShippingRow">
+        <span>
+          {{ 'jkl.cart_shipping' | t }}
+        </span>
+        <span id="cartPageShipping">{% if page_shipping_known %}{% if page_shipping_cents > 0 %}{%- capture page_ship_amount -%}{% render 'jkl-money', cents: page_shipping_cents, trim_zero_decimals: true %}{%- endcapture -%}{{ page_ship_from_tpl | replace: '__AMOUNT__', page_ship_amount }}{% else %}{{ 'jkl.cart_shipping_free' | t }}{% endif %}{% else %}{{ 'jkl.cart_shipping_checkout' | t }}{% endif %}</span>
+      </div>
+          <div class="cart-summary-divider"></div>
+          <div class="cart-summary-row cart-summary-total">
+            <span>{{ 'jkl.cart_total_label' | t }}</span>
+            <span class="cart-total-price">{% render 'jkl-money', cents: page_total, trim_zero_decimals: true %}</span>
+          </div>
+          {%- assign terms_url = shop.terms_of_service.url | default: '/policies/terms-of-service' -%}
+          {%- capture terms_link -%}<a href="{{ terms_url }}" class="cart-terms-link" target="_blank" rel="noopener">{{ 'jkl.terms_link' | t }}</a>{%- endcapture -%}
+          {%- assign terms_text = 'jkl.accept_terms' | t: link: '||LINK||' -%}
+          <label class="cart-terms" id="cartPageTerms">
+            <input type="checkbox" class="cart-terms-checkbox" id="cartPageTermsCheckbox">
+            <span class="cart-terms-label">{{ terms_text | replace: '||LINK||', terms_link }}</span>
+          </label>
+          {%- if page_open -%}
+            <a href="/checkout" class="cart-page-checkout" id="cartPageCheckoutBtn">{{ 'content.checkout' | t }}</a>
+          {%- else -%}
+            {%- comment -%} Markedet er ikke åbent for salg (Markets › Åben for salg). {%- endcomment -%}
+            <p class="jkl-market-closed">
+              {{ 'jkl.market_closed' | t }}
+              <button type="button" class="jkl-market-closed__notify" data-jkl-soon-open>{{ 'jkl.coming_soon.notify' | t }}</button>
+            </p>
+          {%- endif -%}
+        </div>
+    <div class="jkl-cart-payments">
+      <span>{{ 'jkl.cart_payment_secure' | t }}</span>
+      {{ 'klarna' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+      {{ 'swish' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+      {{ 'master' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+      {{ 'visa' | payment_type_svg_tag: class: 'jkl-cart-payment-icon' }}
+    </div>
+      </div>
+    </div>
+  {%- else -%}
+    <p>{{ 'content.your_cart_is_empty' | t }}</p>
+  {%- endif -%}
+</main>
+
+<script>
+  document.addEventListener('click', function (e) {
+    var checkout = e.target.closest('#cartPageCheckoutBtn');
+    if (!checkout) return;
+    var box = document.getElementById('cartPageTermsCheckbox');
+    if (!box || !box.checked) {
+      e.preventDefault();
+      var wrap = document.getElementById('cartPageTerms');
+      if (wrap) wrap.classList.add('terms-error');
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'cartPageTermsCheckbox' && e.target.checked) {
+      e.target.closest('.cart-terms').classList.remove('terms-error');
+    }
+  });
+
+  // Quantity +/- and remove on the cart page. The buttons carry the line item key
+  // (the drawer's handler only reacts to data-line, so it ignores these). POST to
+  // /cart/change.js and re-render this section via the Section Rendering API — no
+  // full page reload — so the JSON-based prices recompute server-side in Liquid.
+  (function () {
+    var SECTION_ID = {{ section.id | json }};
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.cart-page-items .cart-qty-btn');
+      if (!btn || btn.dataset.key == null) return;
+      e.preventDefault();
+      var key = btn.dataset.key;
+      var qty = parseInt(btn.dataset.qty, 10);
+      btn.style.pointerEvents = 'none';
+      var row = btn.closest('.cart-item');
+      if (row) row.style.opacity = '0.5';
+      fetch('/cart/change.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ id: key, quantity: qty, sections: SECTION_ID, sections_url: window.location.pathname })
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (cart) {
+          var html = cart.sections && cart.sections[SECTION_ID];
+          var fresh = html ? new DOMParser().parseFromString(html, 'text/html').querySelector('.cart-page') : null;
+          var current = document.querySelector('.cart-page');
+          if (fresh && current) {
+            current.replaceWith(fresh);
+          } else {
+            window.location.reload();
+            return;
+          }
+          // Keep the header cart price/strikethrough in sync (separate section).
+          if (typeof window.jklUpdateCartTotals === 'function') window.jklUpdateCartTotals(cart);
+        })
+        .catch(function (err) {
+          console.error('Cart update failed:', err);
+          btn.style.pointerEvents = '';
+          if (row) row.style.opacity = '';
+        });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "JKL Cart",
+  "tag": "div",
+  "class": "jkl-cart-section",
+  "settings": [],
+  "presets": []
+}
+{% endschema %}

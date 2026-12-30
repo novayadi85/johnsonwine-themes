@@ -1,0 +1,64 @@
+{%- comment -%}
+  Tre korte løfter med ikon under hero-banneret på forsiden: udvalgt
+  sortiment, køb fra én flaske og levering hjem.
+
+  Teksterne ligger i sprogfilerne under jkl.usp_bar. Ikonerne er tegnet her
+  med streg i currentColor, så de følger tekstfarven.
+{%- endcomment -%}
+{%- capture jkl_show -%}{%- render 'jkl-locale-allowed', codes: section.settings.only_locales -%}{%- endcapture -%}
+{%- if jkl_show == 'yes' -%}
+<section class="jkl-usp-bar">
+  <ul class="jkl-usp-bar__list">
+    <li class="jkl-usp-bar__item">
+      <svg class="jkl-usp-bar__icon" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <path d="M16 9V3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M16 6.2c1.6-2 4.6-2.3 6.6-.8-1.6 2-4.6 2.3-6.6.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+        <circle cx="10.5" cy="12.5" r="3" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="16" cy="12.5" r="3" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="21.5" cy="12.5" r="3" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="13.25" cy="18" r="3" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="18.75" cy="18" r="3" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="16" cy="23.5" r="3" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+      <span class="jkl-usp-bar__text">{{ 'jkl.usp_bar.assortment' | t }}</span>
+    </li>
+    <li class="jkl-usp-bar__item">
+      <svg class="jkl-usp-bar__icon" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <path d="M14 3h4v6.5c0 1.2 3.2 2.6 3.2 6.3v12.4a1.3 1.3 0 0 1-1.3 1.3h-7.8a1.3 1.3 0 0 1-1.3-1.3V15.8c0-3.7 3.2-5.1 3.2-6.3V3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M10.8 18h10.4M10.8 24.5h10.4M14 5.5h4" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+      <span class="jkl-usp-bar__text">{{ 'jkl.usp_bar.single_bottle' | t }}</span>
+    </li>
+    <li class="jkl-usp-bar__item">
+      <svg class="jkl-usp-bar__icon" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <path d="M5.5 21.5H3v-13h16v13h-6.5M19 12.5h5.2l3.8 4.2v4.8h-2.5M19 21.5h1.5" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M19 12.5v9" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="9" cy="22" r="2.6" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="23" cy="22" r="2.6" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+      <span class="jkl-usp-bar__text">{{ 'jkl.usp_bar.delivery' | t }}</span>
+    </li>
+  </ul>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "JKL Fordele (3 ikoner)",
+  "tag": "div",
+  "class": "jkl-usp-bar-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "only_locales",
+      "label": "Vis kun på sprog",
+      "info": "Sprogkoder adskilt af komma, fx sv, lv. Tomt felt = sektionen vises på alle sprog. Teksterne ligger i sprogfilerne under jkl.usp_bar."
+    }
+  ],
+  "presets": [
+    {
+      "name": "JKL Fordele (3 ikoner)"
+    }
+  ]
+}
+{% endschema %}

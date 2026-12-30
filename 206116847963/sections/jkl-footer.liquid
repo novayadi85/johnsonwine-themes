@@ -1,0 +1,125 @@
+{%- assign show_cancel_order = true -%}
+{%- if section.settings.show_cancel_order == false -%}
+  {%- assign show_cancel_order = false -%}
+{%- endif -%}
+
+<footer class="site-footer bg-burgundy color-cream">
+   {% if show_cancel_order %}
+        {%- render 'cancel-order-modal' -%}
+      {% endif %}
+  <div class="footer-logo">
+    <img src="{{ 'jkl-logo-footer.png' | asset_url }}" alt="JKL">
+    {%- liquid
+      # Adresse, telefon og supportmail kommer fra landets post i metaobjektet
+      # Markets i admin (felterne Adresse, Telefon og Support mail, se
+      # jkl-market). Et felt vises kun, når det er udfyldt i landets post —
+      # der er ingen standardværdier i temaet.
+      capture footer_market
+        render 'jkl-market'
+      endcapture
+      assign footer_market = footer_market | strip | split: '|'
+      assign footer_entry = nil
+      if footer_market[6] != blank
+        assign footer_entry = metaobjects.markets[footer_market[6]]
+      endif
+
+      assign footer_address = footer_entry.adresse.value | strip | escape | newline_to_br
+      assign footer_mail = footer_entry.support_mail.value | strip
+      assign footer_phone = footer_entry.telefon.value | strip
+      assign footer_phone_link = footer_phone | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+    -%}
+    {%- comment -%} Firmanavnet står altid først og uændret, også når adressen kommer fra Markets. {%- endcomment -%}
+    <p class="footer-address">JKL Fine Wines{% if footer_address != blank %}<br>{{ footer_address }}{% endif %}</p>
+    {%- if footer_phone != blank or footer_mail != blank -%}
+      <p class="footer-address">
+        {%- if footer_phone != blank -%}
+          <a href="tel:{{ footer_phone_link | escape }}">{{ footer_phone | escape }}</a>
+        {%- endif -%}
+        {%- if footer_phone != blank and footer_mail != blank -%}<br>{%- endif -%}
+        {%- if footer_mail != blank -%}
+          <a href="mailto:{{ footer_mail | escape }}">{{ footer_mail | escape }}</a>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
+    <p class="footer-address">{{ 'jkl.footer_operated_by' | t: company: 'JKL II ApS' }}<br>{{ 'jkl.footer_company_reg' | t: number: '45966380' }}</p>
+  </div>
+  <div class="footer-columns">
+    <div class="footer-column">
+      <h3 class="column-title">{{ 'jkl.footer_customer_service' | t }}</h3>
+      <ul class="column-links">
+        <li><a href="/pages/kontakta-oss">{{ 'jkl.footer_contact' | t }}</a></li>
+        <li><a href="/policies/shipping-policy">{{ 'jkl.footer_shipping_delivery' | t }}</a></li>
+        <li><a href="/pages/faq">{{ 'jkl.footer_help_faq' | t }}</a></li>
+        {% if show_cancel_order %}
+          <li><a href="#cancel-order-modal" class="js-open-modal open-ordre__customer" data-action="open-modal" data-modal-id="cancel-order-modal" aria-controls="cancel-order-modal">{{ 'jkl.footer_cancel_order' | t }}</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    <div class="footer-column">
+      <h3 class="column-title">JKL Club</h3>
+      <ul class="column-links">
+        <li><a href="/pages/jkl-club">{{ 'jkl.footer_join_club' | t }}</a></li>
+        <li><a href="/pages/jkl-club">{{ 'jkl.footer_member_benefits' | t }}</a></li>
+        <li><a href="/account">{{ 'jkl.footer_login' | t }}</a></li>
+      </ul>
+    </div>
+    <div class="footer-column">
+      <h3 class="column-title">JKL Fine Wines</h3>
+      <ul class="column-links">
+        <li><a href="/pages/bygget-pa-30-ars-erfaring-med-fine-wine">{{ 'jkl.footer_our_story' | t }}</a></li>
+        <li><a href="/collections/vinproducenter">{{ 'jkl.footer_our_producers' | t }}</a></li>
+      </ul>
+    </div>
+    <div class="footer-column">
+      <h3 class="column-title">{{ 'jkl.footer_follow_us' | t }}</h3>
+      <ul class="column-links">
+        {%- comment -%}
+          URL'erne kommer fra temaindstillingerne, så footeren og sameAs i
+          seo-schema-organization.liquid har samme kilde. Rettes en profil,
+          følger begge steder med.
+        {%- endcomment -%}
+        {%- if settings.social_instagram_link != blank -%}
+          <li><a href="{{ settings.social_instagram_link }}" target="_blank" rel="noopener">Instagram</a></li>
+        {%- endif -%}
+        {%- if settings.social_facebook_link != blank -%}
+          <li><a href="{{ settings.social_facebook_link }}" target="_blank" rel="noopener">Facebook</a></li>
+        {%- endif -%}
+        <li><a href="/pages/nyhedsbrev">{{ 'jkl.footer_newsletter' | t }}</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="payment-icons">
+      {{ 'klarna' | payment_type_svg_tag: class: 'payment-icon' }}
+      {{ 'swish' | payment_type_svg_tag: class: 'payment-icon' }}
+      {{ 'master' | payment_type_svg_tag: class: 'payment-icon' }}
+      {{ 'visa' | payment_type_svg_tag: class: 'payment-icon' }}
+    </div>
+    <ul class="footer-legal">
+      {% if request.host == 'jklfinewines.de' or request.host == 'www.jklfinewines.de' %}
+        {% if pages['impressum'] != blank %}
+          <li><a href="{{ pages['impressum'].url | escape }}">Impressum</a></li>
+        {% endif %}
+      {% endif %}
+      <li><a href="{{ shop.terms_of_service.url }}">{{ 'jkl.terms_and_conditions' | t }}</a></li>
+      <li><a href="{{ shop.privacy_policy.url }}">{{ 'jkl.privacy_policy' | t }}</a></li>
+    </ul>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "JKL Footer",
+  "tag": "section",
+  "class": "section-wrapper",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_cancel_order",
+      "label": "Show cancel order link",
+      "default": true
+    }
+  ],
+  "presets": []
+}
+{% endschema %}

@@ -1,0 +1,325 @@
+{%- comment -%}
+  Nyhedsbrevsknap i bunden (som Sleeknote): en lille knap nederst til højre.
+  Klik åbner en modal med tilmelding til nyhedsbrevet.
+
+  Renderes fra layout/theme.liquid, kun når:
+  - temaindstillingen "JKL: Nyhedsbrevsknap" er slået til,
+  - kunden ikke allerede har sagt ja til markedsføring (logget ind),
+  - landet er åbent for salg (lukkede lande har "Vi åbner snart"-modalen,
+    som selv har tilmelding til nyhedsbrevet),
+  - siden ikke selv er nyhedsbrevssiden.
+
+  Tilmeldingen er den fælles formular (jkl-signup-form) og skriver tagsene
+  newsletter og sleeknote på kunden, så man kan se, hvor tilmeldingen kom fra.
+
+  Krydset på knappen skjuler den i 7 dage; efter tilmelding skjules den i et
+  år (localStorage, pr. browser). Tekster: jkl.member_teaser i sprogfilerne.
+{%- endcomment -%}
+<style>
+  .jkl-member-teaser {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    transform: translateY(calc(100% + 30px));
+    opacity: 0;
+    visibility: hidden;
+    transition: transform 0.45s ease, opacity 0.45s ease, visibility 0s linear 0.45s;
+    pointer-events: none;
+  }
+  .jkl-member-teaser.is-visible {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    transition: transform 0.45s ease, opacity 0.45s ease, visibility 0s;
+    pointer-events: auto;
+  }
+  .jkl-member-teaser__open {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 20px 12px 16px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--color-burnt-orange, #bd532b);
+    color: var(--color-cream, #fef3dd);
+    box-shadow: 0 8px 24px rgba(26, 25, 20, 0.22);
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .jkl-member-teaser__open:hover { background: var(--color-teracotta, #c55e31); }
+  .jkl-member-teaser__open:focus-visible { outline: 2px solid var(--color-green-coal, #1a1914); outline-offset: 2px; }
+  .jkl-member-teaser__open svg { flex: 0 0 auto; }
+  .jkl-member-teaser__hide {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1.5px solid var(--color-cream, #fef3dd);
+    border-radius: 50%;
+    background: var(--color-burnt-orange, #bd532b);
+    color: var(--color-cream, #fef3dd);
+    cursor: pointer;
+  }
+  .jkl-member-teaser__hide:hover { background: var(--color-teracotta, #c55e31); }
+  .jkl-member-teaser__hide::before,
+  .jkl-member-teaser__hide::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 1.5px;
+    background: currentColor;
+  }
+  .jkl-member-teaser__hide::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .jkl-member-teaser__hide::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+
+  /* Modal: billede til venstre, indhold til højre (som "Vi åbner snart"). */
+  .jkl-member-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .jkl-member-modal.is-open { display: flex; }
+  .jkl-member-modal__backdrop { position: absolute; inset: 0; }
+  .jkl-member-modal__dialog {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    width: 100%;
+    max-width: 800px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    border-radius: 4px;
+    background: #fffcf5;
+    box-shadow: 0 12px 40px rgba(26, 25, 20, 0.25);
+    color: var(--color-green-coal, #1a1914);
+  }
+  .jkl-member-modal__media { position: relative; min-height: 100%; }
+  .jkl-member-modal__media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .jkl-member-modal__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 52px 48px 40px;
+  }
+  .jkl-member-modal__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #fffcf5;
+    cursor: pointer;
+    color: inherit;
+  }
+  .jkl-member-modal__close::before,
+  .jkl-member-modal__close::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 15px;
+    height: 1.5px;
+    background: currentColor;
+  }
+  .jkl-member-modal__close::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .jkl-member-modal__close::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+  .jkl-member-modal__eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-serif);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-burnt-orange, #bd532b);
+  }
+  .jkl-member-modal__title {
+    margin: 0 0 14px;
+    font-family: 'Gascogne', serif;
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.15;
+  }
+  .jkl-member-modal__terms {
+    margin: 12px 0 0;
+    font-family: var(--font-serif);
+    font-size: 13px;
+    line-height: 1.3;
+    opacity: 0.8;
+  }
+  .jkl-member-modal__text {
+    margin: 0 0 18px;
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  /* Den fælles formular krymper som standard til sit indhold. Her skal den
+     fylde hele bredden (samme opsætning som "Vi åbner snart"-modalen). */
+  .jkl-member-modal__dialog {
+    --surface-fg: var(--color-burgundy, #370511);
+    --surface-bg: var(--color-cream, #fff3da);
+  }
+  .jkl-member-modal .signup-form { align-items: stretch; width: 100%; margin-top: 0; gap: 14px; }
+  .jkl-member-modal .signup-form-row { display: flex; gap: 8px; width: 100%; }
+  .jkl-member-modal .signup-form-input { flex: 1 1 auto; width: auto; min-width: 0; font-size: 15px; }
+  .jkl-member-modal .signup-form-btn { flex: 0 0 auto; padding: 0 28px; font-size: 18px; }
+  .jkl-member-modal .signup-form-consent { max-width: none; align-items: center; }
+  .jkl-member-modal .signup-form-checkmark { width: 20px; height: 20px; }
+  .jkl-member-modal .signup-form-consent input:checked + .signup-form-checkmark { background: var(--color-burgundy, #370511); }
+  .jkl-member-modal .signup-form-consent input:checked + .signup-form-checkmark:after { top: 2px; left: 6px; width: 5px; height: 10px; }
+  .jkl-member-modal .signup-form-consent span:last-child { font-size: 13px; line-height: 1.4; opacity: 0.8; }
+  .jkl-member-modal .signup-form-success { margin: 0; font-family: var(--font-serif); font-size: 17px; }
+
+  @media (max-width: 700px) {
+    .jkl-member-teaser { right: 12px; bottom: 12px; }
+    .jkl-member-teaser__open { padding: 11px 16px 10px 13px; font-size: 14px; }
+    .jkl-member-modal__dialog { grid-template-columns: 1fr; max-width: 460px; }
+    .jkl-member-modal__media { height: 150px; min-height: 0; }
+    .jkl-member-modal__body { padding: 28px 24px 24px; }
+    .jkl-member-modal__title { font-size: 26px; }
+    .jkl-member-modal__text { font-size: 15px; }
+  }
+  @media (max-width: 420px) {
+    .jkl-member-modal .signup-form-row { flex-direction: column; }
+    .jkl-member-modal .signup-form-btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .jkl-member-teaser { transition: none; }
+  }
+</style>
+
+{%- comment -%}
+  Tilbudsudgaven ("Få 150 kr rabatt") findes kun på de sprog, hvor
+  button_offer/title_offer står i sprogfilen, fordi beløbet afhænger af
+  valutaen. Betingelsen er den samme tekst som på nyhedsbrevssiden
+  (jkl.newsletter_page.offer_terms). Ellers vises de almindelige tekster.
+{%- endcomment -%}
+{%- capture mt_button_offer -%}{%- render 'jkl-t', key: 'jkl.member_teaser.button_offer' -%}{%- endcapture -%}
+{%- capture mt_title_offer -%}{%- render 'jkl-t', key: 'jkl.member_teaser.title_offer' -%}{%- endcapture -%}
+{%- capture mt_offer_terms -%}{%- render 'jkl-t', key: 'jkl.newsletter_page.offer_terms' -%}{%- endcapture -%}
+<div class="jkl-member-teaser" id="jklMemberTeaser">
+  <button class="jkl-member-teaser__open" type="button" aria-haspopup="dialog" aria-controls="jklMemberModal" data-jkl-member-open>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+      <rect x="1.5" y="3.5" width="13" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/>
+      <path d="M2 4l6 5 6-5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+    </svg>
+    <span>{% if mt_button_offer != blank %}{{ mt_button_offer }}{% else %}{{ 'jkl.member_teaser.button' | t }}{% endif %}</span>
+  </button>
+  <button class="jkl-member-teaser__hide" type="button" aria-label="{{ 'jkl.member_teaser.hide' | t }}" data-jkl-member-hide></button>
+</div>
+
+<div class="jkl-member-modal" id="jklMemberModal" aria-hidden="true">
+  <div class="jkl-member-modal__backdrop overlay" data-jkl-member-close></div>
+  <div class="jkl-member-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="jklMemberTitle">
+    <button class="jkl-member-modal__close" type="button" aria-label="{{ 'jkl.close' | t }}" data-jkl-member-close></button>
+    <div class="jkl-member-modal__media">
+      <img src="{{ 'vin-kaelder-750.webp' | asset_url }}" alt="" loading="lazy" decoding="async">
+    </div>
+    <div class="jkl-member-modal__body">
+      <p class="jkl-member-modal__eyebrow">JKL Fine Wines</p>
+      <h2 class="jkl-member-modal__title" id="jklMemberTitle">{% if mt_title_offer != blank %}{{ mt_title_offer }}{% else %}{{ 'jkl.member_teaser.title' | t }}{% endif %}</h2>
+      <p class="jkl-member-modal__text">{{ 'jkl.member_teaser.text' | t }}</p>
+      {% render 'jkl-signup-form', form_id: 'member-teaser', contact_tags: 'newsletter,sleeknote' %}
+      {%- if mt_title_offer != blank and mt_offer_terms != blank -%}
+        <p class="jkl-member-modal__terms">{{ mt_offer_terms }}</p>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    if (window.__jklMemberTeaserInit) return;
+    window.__jklMemberTeaserInit = true;
+
+    var teaser = document.getElementById('jklMemberTeaser');
+    var modal = document.getElementById('jklMemberModal');
+    if (!teaser || !modal) return;
+
+    var DAY = 24 * 60 * 60 * 1000;
+    var STORE_KEY = 'jkl-member-teaser-hidden';
+    var lastFocus = null;
+
+    // localStorage kan være slået fra (privat vindue) — så vises knappen bare.
+    function hiddenUntil() {
+      try { return parseInt(window.localStorage.getItem(STORE_KEY) || '0', 10); } catch (e) { return 0; }
+    }
+    function hideFor(days) {
+      try { window.localStorage.setItem(STORE_KEY, String(Date.now() + days * DAY)); } catch (e) {}
+    }
+
+    function openModal() {
+      lastFocus = document.activeElement;
+      modal.classList.add('is-open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      var first = modal.querySelector('input[type="email"]');
+      if (first) first.focus({ preventScroll: true });
+    }
+    function closeModal() {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+
+    teaser.addEventListener('click', function (e) {
+      if (e.target.closest('[data-jkl-member-hide]')) {
+        teaser.classList.remove('is-visible');
+        hideFor(7);
+        return;
+      }
+      if (e.target.closest('[data-jkl-member-open]')) openModal();
+    });
+    modal.addEventListener('click', function (e) {
+      if (e.target.closest('[data-jkl-member-close]')) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+    });
+
+    window.openMemberTeaser = openModal;
+
+    // Når tilmeldingen lykkes, viser formularen sin kvittering. Så skjules
+    // knappen i et år, så kunden ikke bliver spurgt igen.
+    var success = modal.querySelector('.signup-form-success');
+    if (success && 'MutationObserver' in window) {
+      new MutationObserver(function () {
+        if (success.style.display !== 'none') {
+          hideFor(365);
+          teaser.classList.remove('is-visible');
+        }
+      }).observe(success, { attributes: true, attributeFilter: ['style'] });
+    }
+
+    // Knappen glider ind efter et par sekunder, medmindre den er skjult.
+    if (hiddenUntil() < Date.now()) {
+      window.setTimeout(function () { teaser.classList.add('is-visible'); }, 3000);
+    }
+  })();
+</script>
